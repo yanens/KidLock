@@ -1,0 +1,4 @@
+#include <windows.h>
+#define KIDLOCK_FILE_DESCRIPTION "KidLock input host"
+#define KIDLOCK_ORIGINAL_FILENAME "KidLock.InputHost.exe"
+#include "../common/version/version_info.rc"

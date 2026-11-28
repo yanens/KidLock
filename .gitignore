@@ -1,0 +1,90 @@
+# KidLock is a source-only repository. Build output, release packages, measurements,
+# visual QA galleries and local data stay on the developer's machine.
+
+# Build, packaging and QA output (scripts write everything under out/ and artifacts/)
+/out/
+/build/
+/build-*/
+/artifacts/
+/dist/
+/publish/
+
+# CMake
+CMakeCache.txt
+CMakeFiles/
+/CMakeUserPresets.json
+cmake_install.cmake
+CTestTestfile.cmake
+compile_commands.json
+Testing/
+_deps/
+
+# Ninja
+.ninja_deps
+.ninja_log
+build.ninja
+
+# Visual Studio and other IDEs
+/.vs/
+/.vscode/
+/.idea/
+*.user
+*.suo
+*.VC.db
+*.VC.opendb
+*.ipch
+*.aps
+
+# Compiled output (this project vendors no binaries)
+*.exe
+*.dll
+*.lib
+*.obj
+*.o
+*.exp
+*.ilk
+*.pdb
+*.idb
+*.pch
+*.res
+*.tlog
+*.lastbuildstate
+
+# Release archives
+*.zip
+*.7z
+*.rar
+*.msi
+
+# Diagnostics, logs and temporary files (KidLock's own data lives in %LOCALAPPDATA%)
+*.log
+*.dmp
+*.tmp
+*.bak
+/logs/
+/diagnostics/
+/test-results/
+
+# Local application data copied for inspection (settings, PIN, acceptance records)
+settings.ini
+pin.dat
+acceptance.txt
+timings.csv
+
+# Credentials and secrets
+.env
+.env.*
+!.env.example
+*.key
+*.pfx
+*.pem
+*.snk
+
+# Operating system metadata
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# AI assistant local configuration
+.claude/settings.local.json
+CLAUDE.local.md

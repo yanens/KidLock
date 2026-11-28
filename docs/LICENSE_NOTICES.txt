@@ -1,0 +1,10 @@
+KidLock
+
+No third-party source packages, image assets, audio, or fonts are bundled.
+Procedural application graphics are part of the project source.
+Windows APIs, Direct2D, DirectWrite, and Windows system DLLs are supplied by Windows;
+their binaries are not redistributed in this ZIP.
+The executables use the statically linked Microsoft Visual C++ runtime produced
+by the installed MSVC toolchain; Microsoft toolchain/runtime terms continue to apply.
+The project owner has not selected a separate distribution license in this rebuild.
+This notice does not create a new license grant or change ownership.

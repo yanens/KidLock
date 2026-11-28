@@ -1,0 +1,5 @@
+#include <windows.h>
+#define KIDLOCK_FILE_DESCRIPTION "KidLock parent application"
+#define KIDLOCK_ORIGINAL_FILENAME "KidLock.exe"
+101 ICON "@PROJECT_SOURCE_DIR@/assets/icons/kidlock.ico"
+#include "@PROJECT_SOURCE_DIR@/src/common/version/version_info.rc"

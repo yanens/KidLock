@@ -1,0 +1,300 @@
+#pragma once
+#include <windows.h>
+#include <array>
+#include <cstddef>
+
+namespace kidlock {
+enum class Language : unsigned { System,English,Chinese,Japanese };
+// Every user-visible string. Format strings use the same printf placeholders, in the
+// same order, in every language.
+enum class Text : size_t {
+    Settings,Ready,Preparing,Locked,Unlocking,
+    SceneBalloon,SceneForest,SceneOcean,DescBalloon,DescForest,DescOcean,
+    PreviewHint,Previous,Next,Scene,Display,Duration,
+    DisplayPrimary,DisplayAll,DisplayEntry,Landscape,Portrait,PrimaryTag,
+    Minutes3,Minutes5,Minutes10,Minutes15,Unlimited,UnlimitedLocked,
+    Start,Safety,EmergencyTitle,EmergencyKeyboard,EmergencyMouse,Version,
+    GateOpen,GateClosed,Results,Open,Exit,
+    General,Input,SafetyTab,Advanced,Language,Theme,CloseBehavior,System,English,Chinese,Japanese,
+    Light,Dark,ExitOnClose,TrayOnClose,Intensity,Gentle,Normal,Lively,
+    Visible,Sensitivity,KeyboardEffects,MouseEffects,Save,Cancel,Close,
+    RestoreDefaults,OpenLogs,CopySummary,About,
+    SettingsFailed,ResetConfirm,AboutBody,ParentTitle,Continue,Restart,EndSession,ParentHelp,
+    RestMessage,RestDeadline,ContinuousHint,StartConfirm,StartConfirmBounded,SessionHint,TestOnly,
+    SecondaryCaption,RestartUnavailable,
+    StatusRestored,StatusHostUnavailable,StatusCancelledEarly,StatusSystemChange,StatusPowerChange,
+    StatusScaleChange,StatusDesktopRequired,StatusError,StatusMonitorFallback,StatusStartFailed,
+    SafetyConfirm,SafetyTitle,SafetyIntro,SafetyVersion,SafetyHost,SafetyHostOk,SafetyHostMissing,
+    SafetyIpc,SafetyChecking,SafetyIpcOk,SafetyIpcFailed,SafetyCoverage,SafetyCoverageText,
+    SafetyDesktopNo,SafetyPhysical,SafetyGate,SafetyRun,
+    ChecklistTitle,ChecklistSelect,ChecklistInfo,ChecklistConfirm,ChecklistSaved,ChecklistCorrupt,
+    ChecklistSaveFailed,ChecklistCritical,Record,
+    StatusPending,StatusPassed,StatusFailed,StatusUnavailable,StatusStale,
+    PinSection,PinOff,PinOn,PinEnable,PinChange,PinDisable,PinReset,PinNew,PinConfirm,PinCurrent,
+    PinMismatch,PinInvalid,PinIncorrect,PinSaved,PinRemoved,PinResetConfirm,PinStorageWarning,
+    PinTitle,PinHint,PinWrong,PinWait,PinExplain,PinDialogTitle,
+    PreviewTitle,PreviewCaption,
+    AgeProfile,AgeBaby,AgeToddler,AgeExplorer,AgeReminder,Prompts,SoundTab,SoundEnable,Volume,Mute,TestSound,SoundNote,PointerStyle,PointerSoft,PointerStar,PointerPaw,PointerSize,SizeSmall,SizeMedium,SizeLarge,ChildTab,
+    SummaryIntensity,SoundOn,SoundOff,SoundMuted,DisplaySelected,
+    ColumnCheck,ColumnRequired,ColumnStatus,ColumnRecorded,RequiredMark,ChecklistRemaining,ChecklistAllDone,StatusEarlier,ChecklistGateShort,
+    Count
+};
+struct TextEntry { Text key; const wchar_t* en; const wchar_t* zh; const wchar_t* ja; };
+inline constexpr TextEntry textTable[]={
+    {Text::Settings,L"Settings",L"设置",L"設定"},
+    {Text::Ready,L"Ready",L"就绪",L"準備完了"},
+    {Text::Preparing,L"Preparing",L"准备中",L"準備中"},
+    {Text::Locked,L"Child Mode",L"儿童模式",L"チャイルドモード"},
+    {Text::Unlocking,L"Restoring input",L"正在恢复输入",L"入力を復元中"},
+    {Text::SceneBalloon,L"Balloon Garden",L"气球花园",L"バルーンガーデン"},
+    {Text::SceneForest,L"Animal Forest",L"动物森林",L"どうぶつの森"},
+    {Text::SceneOcean,L"Ocean World",L"海洋世界",L"海の世界"},
+    {Text::DescBalloon,L"Keys float balloons up and clicks pop them while a rabbit watches.",L"按键放出气球，点击让它们轻轻破开，小兔在一旁看着。",L"キーで風船がうかび、クリックでぽんとはじけ、うさぎが見ています。"},
+    {Text::DescForest,L"A rabbit, a duck, a bear and a butterfly react when touched.",L"小兔、小鸭、小熊和蝴蝶被点到时会做出回应。",L"うさぎ・あひる・くま・ちょうちょが、さわると反応します。"},
+    {Text::DescOcean,L"Fish swim and look around, bubbles rise and a jellyfish floats.",L"小鱼游来游去四处张望，泡泡升起，水母轻轻漂浮。",L"魚が泳いであたりを見回し、泡がのぼり、クラゲがふわりと浮かびます。"},
+    {Text::PreviewHint,L"Click to try it in a window. Desktop input is not blocked.",L"点击可在窗口中试玩，不会拦截桌面输入。",L"クリックでウィンドウで試せます。入力は制限されません。"},
+    {Text::Previous,L"Previous scene",L"上一个场景",L"前のシーン"},
+    {Text::Next,L"Next scene",L"下一个场景",L"次のシーン"},
+    {Text::Scene,L"Scene",L"场景",L"シーン"},
+    {Text::Display,L"Display",L"显示屏",L"ディスプレイ"},
+    {Text::Duration,L"Session duration",L"会话时长",L"セッション時間"},
+    {Text::DisplayPrimary,L"Primary display",L"主显示屏",L"メインディスプレイ"},
+    {Text::DisplayAll,L"All displays",L"所有显示屏",L"すべてのディスプレイ"},
+    {Text::DisplayEntry,L"Display %u: %s - %d x %d, %s%s",L"显示屏 %u：%s - %d x %d，%s%s",L"ディスプレイ %u：%s - %d x %d、%s%s"},
+    {Text::Landscape,L"landscape",L"横向",L"横向き"},
+    {Text::Portrait,L"portrait",L"纵向",L"縦向き"},
+    {Text::PrimaryTag,L" (primary)",L"（主）",L"（メイン）"},
+    {Text::Minutes3,L"3 minutes",L"3 分钟",L"3 分"},
+    {Text::Minutes5,L"5 minutes",L"5 分钟",L"5 分"},
+    {Text::Minutes10,L"10 minutes",L"10 分钟",L"10 分"},
+    {Text::Minutes15,L"15 minutes",L"15 分钟",L"15 分"},
+    {Text::Unlimited,L"Unlimited",L"不限时",L"無制限"},
+    {Text::UnlimitedLocked,L"Unlimited (after recovery checks)",L"不限时（需先完成恢复验收）",L"無制限（復旧確認の完了後）"},
+    {Text::Start,L"Start Child Mode",L"开始儿童模式",L"チャイルドモードを開始"},
+    {Text::Safety,L"Safety Check",L"安全检查",L"安全性チェック"},
+    {Text::EmergencyTitle,L"Emergency unlock (always available, no PIN):",L"紧急解锁（始终可用，无需 PIN）：",L"緊急解除（常に使用可能・PIN 不要）："},
+    {Text::EmergencyKeyboard,L"Keyboard: hold Ctrl + Shift + F12 for 2 seconds",L"键盘：按住 Ctrl + Shift + F12 两秒",L"キーボード：Ctrl + Shift + F12 を 2 秒間長押し"},
+    {Text::EmergencyMouse,L"Mouse: hold the left and right buttons together for 5 seconds",L"鼠标：同时按住左右键五秒",L"マウス：左右のボタンを同時に 5 秒間長押し"},
+    {Text::Version,L"Version %s",L"版本 %s",L"バージョン %s"},
+    {Text::GateOpen,L"Unlimited sessions are available: all %u critical recovery checks are recorded as passed.",L"已可使用不限时会话：%u 项关键恢复验收均已记录为通过。",L"無制限セッションを利用できます：重要な復旧確認 %u 項目がすべて合格として記録されています。"},
+    {Text::GateClosed,L"Unlimited sessions are locked: %u of %u critical recovery checks are recorded as passed (Safety Check > Test Results). Timed sessions restore the desktop 5 minutes after Rest Mode begins.",L"不限时会话尚未开放：%u/%u 项关键恢复验收已记录为通过（安全检查 > 验收记录）。定时会话在进入休息模式 5 分钟后自动恢复桌面。",L"無制限セッションはまだ使えません：重要な復旧確認 %u/%u 項目が合格として記録済みです（安全性チェック > テスト結果）。時間制セッションは休憩モード開始 5 分後にデスクトップへ戻ります。"},
+    {Text::Results,L"Test Results",L"验收记录",L"テスト結果"},
+    {Text::Open,L"Open KidLock",L"打开 KidLock",L"KidLock を開く"},
+    {Text::Exit,L"Exit",L"退出",L"終了"},
+    {Text::General,L"General",L"常规",L"一般"},
+    {Text::Input,L"Input",L"输入",L"入力"},
+    {Text::SafetyTab,L"Safety",L"安全",L"安全"},
+    {Text::Advanced,L"Advanced",L"高级",L"詳細"},
+    {Text::Language,L"Interface language",L"界面语言",L"表示言語"},
+    {Text::Theme,L"Appearance",L"外观",L"外観"},
+    {Text::CloseBehavior,L"When closing the window",L"关闭窗口时",L"ウィンドウを閉じるとき"},
+    {Text::System,L"Follow Windows",L"跟随 Windows",L"Windows に合わせる"},
+    {Text::English,L"English",L"English",L"English"},
+    {Text::Chinese,L"简体中文",L"简体中文",L"简体中文"},
+    {Text::Japanese,L"日本語",L"日本語",L"日本語"},
+    {Text::Light,L"Light",L"浅色",L"ライト"},
+    {Text::Dark,L"Dark",L"深色",L"ダーク"},
+    {Text::ExitOnClose,L"Exit the application",L"退出应用",L"アプリを終了"},
+    {Text::TrayOnClose,L"Minimize to system tray",L"最小化到托盘",L"通知領域に最小化"},
+    {Text::Intensity,L"Interaction intensity",L"互动强度",L"反応の強さ"},
+    {Text::Gentle,L"Gentle",L"轻柔",L"穏やか"},
+    {Text::Normal,L"Normal",L"适中",L"標準"},
+    {Text::Lively,L"Lively",L"活泼",L"活発"},
+    {Text::Visible,L"Show virtual pointer",L"显示虚拟指针",L"仮想ポインターを表示"},
+    {Text::Sensitivity,L"Pointer sensitivity",L"指针灵敏度",L"ポインター感度"},
+    {Text::KeyboardEffects,L"Keyboard animations",L"键盘动画",L"キーボードの反応"},
+    {Text::MouseEffects,L"Mouse interactions",L"鼠标互动",L"マウスの反応"},
+    {Text::Save,L"Save",L"保存",L"保存"},
+    {Text::Cancel,L"Cancel",L"取消",L"キャンセル"},
+    {Text::Close,L"Close",L"关闭",L"閉じる"},
+    {Text::RestoreDefaults,L"Restore defaults",L"恢复默认设置",L"初期設定に戻す"},
+    {Text::OpenLogs,L"Open log folder",L"打开日志文件夹",L"ログフォルダーを開く"},
+    {Text::CopySummary,L"Copy basic diagnostics",L"复制基本诊断信息",L"基本診断情報をコピー"},
+    {Text::About,L"About KidLock",L"关于 KidLock",L"KidLock について"},
+    {Text::SettingsFailed,L"Settings could not be saved; the previous file is preserved.",L"无法保存设置，原文件已保留。",L"設定を保存できませんでした。以前のファイルは保持されます。"},
+    {Text::ResetConfirm,L"Restore the default application settings? Test results and the PIN are kept.",L"恢复默认应用设置？验收记录和 PIN 将保留。",L"アプリの設定を初期化しますか？テスト結果と PIN は保持されます。"},
+    {Text::AboutBody,L"KidLock %s\nNative, offline, supervised play.\nNo telemetry. No automatic activation.\nNot for unattended use.",L"KidLock %s\n原生、离线、受监督的互动环境。\n无遥测，不会自动开启儿童模式。\n不适用于无人看护的场景。",L"KidLock %s\nネイティブ・オフライン・監督下での遊び。\nテレメトリなし。自動では起動しません。\n無人での使用には対応していません。"},
+    {Text::ParentTitle,L"Parent controls",L"家长控制",L"保護者メニュー"},
+    {Text::Continue,L"Continue",L"继续",L"続ける"},
+    {Text::Restart,L"Restart session",L"重新开始",L"セッションを再開"},
+    {Text::EndSession,L"End Child Mode",L"结束儿童模式",L"チャイルドモードを終了"},
+    {Text::ParentHelp,L"Up / Down + Enter, or click. Esc: continue.",L"方向键＋回车，或点击。Esc：继续。",L"上下キー＋Enter、またはクリック。Esc：続ける。"},
+    {Text::RestMessage,L"Time for a quiet rest. A parent can end the session.",L"休息一下吧。\n家长可以结束会话。",L"少し休みましょう。\n保護者がセッションを終了できます。"},
+    {Text::RestDeadline,L"The desktop returns automatically within 5 minutes.",L"桌面将在 5 分钟内自动恢复。",L"5 分以内に自動でデスクトップへ戻ります。"},
+    {Text::ContinuousHint,L"Timed sessions enter Rest Mode at the end. Unlimited sessions stay active until a parent ends them.",L"定时会话结束后进入休息模式；不限时会话会持续，直到家长结束。",L"時間制セッションは終了時に休憩モードになります。無制限セッションは保護者が終了するまで続きます。"},
+    {Text::StartConfirm,L"Start Child Mode now?\n\nThe display stays on. Timed sessions enter Rest Mode; unlimited sessions stay active until you end them.\n\nCtrl + Shift + F11: parent controls.\nEmergency unlock: hold Ctrl + Shift + F12 for 2 seconds, or hold both mouse buttons for 5 seconds.\n\nRelease all keys and buttons after confirming.",L"现在开始儿童模式？\n\n运行期间屏幕保持亮起。定时会话结束后进入休息模式；不限时会话会持续，直到您结束。\n\nCtrl + Shift + F11：家长控制。\n紧急解锁：按住 Ctrl + Shift + F12 两秒，或同时按住鼠标左右键五秒。\n\n确认后请松开所有按键和鼠标按钮。",L"チャイルドモードを開始しますか？\n\n画面は点灯したままです。時間制セッションは終了時に休憩モードになり、無制限セッションは終了するまで続きます。\n\nCtrl + Shift + F11：保護者メニュー。\n緊急解除：Ctrl + Shift + F12 を 2 秒間、またはマウスの左右ボタンを 5 秒間長押し。\n\n確認後はすべてのキーとボタンを離してください。"},
+    {Text::StartConfirmBounded,L"Start a %u-minute Child Mode session now?\n\nAfter %u minutes the scene rests. Because the recovery checks are not complete yet, the desktop returns automatically %u minutes after the start.\n\nCtrl + Shift + F11: parent controls.\nEmergency unlock: hold Ctrl + Shift + F12 for 2 seconds, or hold both mouse buttons for 5 seconds.\n\nRelease all keys and buttons after confirming.",L"现在开始 %u 分钟的儿童模式？\n\n%u 分钟后场景进入休息。由于恢复验收尚未完成，桌面将在开始后 %u 分钟自动恢复。\n\nCtrl + Shift + F11：家长控制。\n紧急解锁：按住 Ctrl + Shift + F12 两秒，或同时按住鼠标左右键五秒。\n\n确认后请松开所有按键和鼠标按钮。",L"%u 分間のチャイルドモードを開始しますか？\n\n%u 分後にシーンは休憩になります。復旧確認がまだ完了していないため、開始から %u 分後に自動でデスクトップへ戻ります。\n\nCtrl + Shift + F11：保護者メニュー。\n緊急解除：Ctrl + Shift + F12 を 2 秒間、またはマウスの左右ボタンを 5 秒間長押し。\n\n確認後はすべてのキーとボタンを離してください。"},
+    {Text::SessionHint,L"Ctrl + Shift + F11: parent controls  |  Emergency: Ctrl + Shift + F12 for 2 s, or both mouse buttons for 5 s",L"Ctrl + Shift + F11：家长控制  |  紧急：Ctrl + Shift + F12 两秒，或鼠标左右键五秒",L"Ctrl + Shift + F11：保護者メニュー  |  緊急：Ctrl + Shift + F12 を 2 秒、またはマウス左右ボタンを 5 秒"},
+    {Text::TestOnly,L"Safety Check: the desktop returns automatically after 15 seconds.",L"安全检查：桌面将在 15 秒后自动恢复。",L"安全性チェック：15 秒後に自動でデスクトップへ戻ります。"},
+    {Text::SecondaryCaption,L"KidLock is active. Emergency: Ctrl + Shift + F12 for 2 s, or both mouse buttons for 5 s.",L"KidLock 运行中。紧急：Ctrl + Shift + F12 两秒，或鼠标左右键五秒。",L"KidLock 実行中。緊急：Ctrl + Shift + F12 を 2 秒、またはマウス左右ボタンを 5 秒。"},
+    {Text::RestartUnavailable,L"Restart is available after the recovery checks pass. Start a new session instead.",L"完成恢复验收后才能重新开始，请改为开始新会话。",L"再開は復旧確認の完了後に使えます。新しいセッションを開始してください。"},
+    {Text::StatusRestored,L"Ready - normal input restored.",L"就绪 - 已恢复正常输入。",L"準備完了 - 通常の入力に戻りました。"},
+    {Text::StatusHostUnavailable,L"Stopped - the input host was unavailable; input is normal.",L"已停止 - 输入主机不可用；输入正常。",L"停止しました - 入力ホストを利用できません。入力は通常どおりです。"},
+    {Text::StatusCancelledEarly,L"Stopped - the session was cancelled before it started.",L"已停止 - 会话在开始前已取消。",L"停止しました - 開始前にセッションを取り消しました。"},
+    {Text::StatusSystemChange,L"Ready - a system change ended the session.",L"就绪 - 系统变化已结束会话。",L"準備完了 - システムの変化によりセッションを終了しました。"},
+    {Text::StatusPowerChange,L"Ready - a power transition ended the session.",L"就绪 - 电源状态变化已结束会话。",L"準備完了 - 電源の変化によりセッションを終了しました。"},
+    {Text::StatusScaleChange,L"Ready - the display scale changed and the session ended.",L"就绪 - 显示缩放变化，会话已结束。",L"準備完了 - 表示倍率が変わったためセッションを終了しました。"},
+    {Text::StatusDesktopRequired,L"An active, unlocked standard desktop is required.",L"需要处于活动且未锁定的标准桌面。",L"ロックされていない通常のデスクトップが必要です。"},
+    {Text::StatusError,L"Error - the session was cancelled and input restored.",L"错误 - 会话已取消，输入已恢复。",L"エラー - セッションを取り消し、入力を復元しました。"},
+    {Text::StatusMonitorFallback,L"The selected display is unavailable; the primary display will be used.",L"所选显示屏不可用，将使用主显示屏。",L"選択したディスプレイが見つからないため、メインディスプレイを使用します。"},
+    {Text::StatusStartFailed,L"KidLock could not start. No session has been activated.",L"KidLock 无法启动。未开启任何会话。",L"KidLock を起動できませんでした。セッションは開始されていません。"},
+    {Text::SafetyConfirm,L"Run the 15-second supervised Safety Check?\n\nAll displays are covered and keyboard and mouse input feed the scene. The real pointer stays still; a virtual pointer moves.\n\nTry the emergency unlock: hold Ctrl + Shift + F12 for 2 seconds, or hold both mouse buttons for 5 seconds. Otherwise the desktop returns after 15 seconds.\n\nRelease all keys and buttons after confirming.",L"运行 15 秒的受监督安全检查？\n\n所有显示屏将被覆盖，键盘和鼠标输入只作用于场景。真实指针保持不动，由虚拟指针移动。\n\n请尝试紧急解锁：按住 Ctrl + Shift + F12 两秒，或同时按住鼠标左右键五秒。否则 15 秒后自动恢复桌面。\n\n确认后请松开所有按键和鼠标按钮。",L"15 秒間の監督下での安全性チェックを実行しますか？\n\nすべてのディスプレイが覆われ、キーボードとマウスの入力はシーンにだけ届きます。実際のポインターは動かず、仮想ポインターが動きます。\n\n緊急解除を試してください：Ctrl + Shift + F12 を 2 秒間、またはマウスの左右ボタンを 5 秒間長押し。それ以外は 15 秒後に戻ります。\n\n確認後はすべてのキーとボタンを離してください。"},
+    {Text::SafetyTitle,L"KidLock Safety Check",L"KidLock 安全检查",L"KidLock 安全性チェック"},
+    {Text::SafetyIntro,L"These checks describe this computer's readiness. They are not a certification; physical results are only what you record.",L"以下信息描述本机的准备情况，并非认证；物理验收结果仅以您的记录为准。",L"以下はこのコンピューターの準備状況です。認証ではありません。実機での結果はあなたの記録だけが根拠です。"},
+    {Text::SafetyVersion,L"Version",L"版本",L"バージョン"},
+    {Text::SafetyHost,L"Input helper",L"输入辅助程序",L"入力ヘルパー"},
+    {Text::SafetyHostOk,L"Present; version matches",L"存在，版本一致",L"あり。バージョン一致"},
+    {Text::SafetyHostMissing,L"Missing or a different version - sessions cannot start",L"缺失或版本不同 - 无法开始会话",L"見つからないかバージョンが異なります - セッションを開始できません"},
+    {Text::SafetyIpc,L"Helper connection",L"与辅助程序的连接",L"ヘルパーとの接続"},
+    {Text::SafetyChecking,L"Checking...",L"检查中…",L"確認中…"},
+    {Text::SafetyIpcOk,L"Working (version %u; tested without blocking input)",L"正常（版本 %u；测试时未拦截输入）",L"正常（バージョン %u、入力を止めずに確認）"},
+    {Text::SafetyIpcFailed,L"Not compatible - sessions cannot start",L"不兼容 - 无法开始会话",L"互換性なし - セッションを開始できません"},
+    {Text::SafetyCoverage,L"Display coverage",L"显示屏覆盖",L"ディスプレイの保護"},
+    {Text::SafetyCoverageText,L"%u display(s) found; all are covered during a session",L"发现 %u 个显示屏；会话期间全部覆盖",L"%u 台のディスプレイを検出。セッション中はすべて覆われます"},
+    {Text::SafetyDesktopNo,L"The standard desktop is not active",L"标准桌面未处于活动状态",L"通常のデスクトップがアクティブではありません"},
+    {Text::SafetyPhysical,L"physical check: %s",L"物理验收：%s",L"実機確認：%s"},
+    {Text::SafetyGate,L"Unlimited sessions",L"不限时会话",L"無制限セッション"},
+    {Text::SafetyRun,L"Run 15-second test",L"运行 15 秒测试",L"15 秒テストを実行"},
+    {Text::ChecklistTitle,L"KidLock - Test Results",L"KidLock - 验收记录",L"KidLock - テスト結果"},
+    {Text::ChecklistSelect,L"Selected check:",L"选中的验收项目：",L"選択した確認項目："},
+    {Text::ChecklistInfo,L"Record only what you observed yourself during a supervised test (procedures: user guide, \"Physical acceptance\"). Automated tests never record results. Results from an earlier version are kept but must be repeated. Hardware unavailable never counts as passed.",L"只记录您在受监督测试中亲眼看到的结果（步骤见用户指南“实机验收”）。自动测试从不记录结果。旧版本的结果会保留，但需重新测试。“硬件不可用”不算通过。",L"監督下のテストで自分で確認した結果だけを記録してください（手順：ユーザーガイド「実機での確認」）。自動テストが結果を記録することはありません。以前のバージョンの結果は残りますが再実施が必要です。「ハードウェアなし」は合格になりません。"},
+    {Text::ChecklistConfirm,L"Record your personally confirmed result?\n\nTest: %s\nResult: %s\n\nOnly confirm Passed after actually performing this test.\nHardware unavailable means it could not be tested; it is not a pass.",L"记录您亲自确认的结果？\n\n测试：%s\n结果：%s\n\n仅在实际完成测试后才确认“通过”。\n“硬件不可用”表示无法测试，不算通过。",L"自分で確認した結果を記録しますか？\n\nテスト：%s\n結果：%s\n\n実際にテストした場合のみ「合格」を確定してください。\n「ハードウェアなし」はテストできなかったことを意味し、合格ではありません。"},
+    {Text::ChecklistSaved,L"Your confirmed result was saved locally. Untested items remain pending.",L"已在本地保存您确认的结果。未测试项目保持待定。",L"確認した結果をローカルに保存しました。未実施の項目は保留のままです。"},
+    {Text::ChecklistCorrupt,L"Saved results could not be read. All items are shown as pending; the file is unchanged until you record a result.",L"无法读取已保存的结果。所有项目显示为待定；在您记录结果前不会修改该文件。",L"保存された結果を読み取れません。すべて保留として表示します。記録するまでファイルは変更されません。"},
+    {Text::ChecklistSaveFailed,L"The result could not be saved. No success was recorded.",L"无法保存结果，未记录任何通过。",L"結果を保存できませんでした。合格は記録されていません。"},
+    {Text::ChecklistCritical,L"Critical recovery check (required for unlimited sessions)",L"关键恢复验收（不限时会话所必需）",L"重要な復旧確認（無制限セッションに必要）"},
+    {Text::Record,L"Record",L"记录",L"記録"},
+    {Text::StatusPending,L"Pending",L"待定",L"保留"},
+    {Text::StatusPassed,L"Passed",L"通过",L"合格"},
+    {Text::StatusFailed,L"Failed",L"失败",L"不合格"},
+    {Text::StatusUnavailable,L"Hardware unavailable",L"硬件不可用",L"ハードウェアなし"},
+    {Text::StatusStale,L"recorded for an earlier safety revision - please repeat",L"为旧版安全修订记录 - 请重新测试",L"以前の安全リビジョンで記録 - 再実施してください"},
+    {Text::PinSection,L"Parent PIN",L"家长 PIN",L"保護者 PIN"},
+    {Text::PinOff,L"PIN: off",L"PIN：关闭",L"PIN：オフ"},
+    {Text::PinOn,L"PIN: on",L"PIN：开启",L"PIN：オン"},
+    {Text::PinEnable,L"Set PIN...",L"设置 PIN…",L"PIN を設定…"},
+    {Text::PinChange,L"Change PIN...",L"更改 PIN…",L"PIN を変更…"},
+    {Text::PinDisable,L"Turn off PIN...",L"关闭 PIN…",L"PIN をオフ…"},
+    {Text::PinReset,L"Reset forgotten PIN...",L"重置忘记的 PIN…",L"忘れた PIN をリセット…"},
+    {Text::PinNew,L"New PIN (4 to 8 digits)",L"新 PIN（4 至 8 位数字）",L"新しい PIN（4〜8 桁の数字）"},
+    {Text::PinConfirm,L"Confirm new PIN",L"确认新 PIN",L"新しい PIN の確認"},
+    {Text::PinCurrent,L"Current PIN",L"当前 PIN",L"現在の PIN"},
+    {Text::PinMismatch,L"The two PINs do not match.",L"两次输入的 PIN 不一致。",L"2 つの PIN が一致しません。"},
+    {Text::PinInvalid,L"Use 4 to 8 digits.",L"请使用 4 至 8 位数字。",L"4〜8 桁の数字を使用してください。"},
+    {Text::PinIncorrect,L"The current PIN is incorrect.",L"当前 PIN 不正确。",L"現在の PIN が正しくありません。"},
+    {Text::PinSaved,L"The PIN was saved.",L"PIN 已保存。",L"PIN を保存しました。"},
+    {Text::PinRemoved,L"The PIN was turned off.",L"PIN 已关闭。",L"PIN をオフにしました。"},
+    {Text::PinResetConfirm,L"Remove the saved PIN without entering it?\n\nUse this only if you forgot the PIN. Anyone at this unlocked desktop can do this.",L"不输入 PIN 直接移除已保存的 PIN？\n\n仅在忘记 PIN 时使用。任何使用这台未锁定电脑的人都可以执行此操作。",L"PIN を入力せずに保存された PIN を削除しますか？\n\nPIN を忘れた場合だけ使用してください。このロックされていないデスクトップを使える人なら誰でも実行できます。"},
+    {Text::PinStorageWarning,L"The saved PIN could not be read, so PIN protection is off. Set a new PIN in Settings > Safety.",L"无法读取已保存的 PIN，PIN 保护已关闭。请在“设置 > 安全”中重新设置。",L"保存された PIN を読み取れないため、PIN 保護はオフです。設定 > 安全で新しい PIN を設定してください。"},
+    {Text::PinTitle,L"Enter the parent PIN",L"请输入家长 PIN",L"保護者 PIN を入力"},
+    {Text::PinHint,L"Digits, then Enter. Esc cancels. Emergency unlock never needs the PIN.",L"输入数字后按回车，Esc 取消。紧急解锁从不需要 PIN。",L"数字を入力して Enter。Esc で取り消し。緊急解除に PIN は不要です。"},
+    {Text::PinWrong,L"Incorrect PIN.",L"PIN 不正确。",L"PIN が正しくありません。"},
+    {Text::PinWait,L"Too many attempts. Try again in %u s.",L"尝试次数过多，请 %u 秒后再试。",L"試行回数が多すぎます。%u 秒後にもう一度お試しください。"},
+    {Text::PinExplain,L"The PIN protects Restart and End in the parent menu. Emergency unlock always works without it.",L"PIN 用于保护家长菜单中的“重新开始”和“结束”。紧急解锁始终无需 PIN。",L"PIN は保護者メニューの「再開」と「終了」を保護します。緊急解除は常に PIN なしで使えます。"},
+    {Text::PinDialogTitle,L"KidLock - Parent PIN",L"KidLock - 家长 PIN",L"KidLock - 保護者 PIN"},
+    {Text::PreviewTitle,L"KidLock - %s preview",L"KidLock - %s 预览",L"KidLock - %s プレビュー"},
+    {Text::PreviewCaption,L"Preview only - desktop input is not blocked. Esc closes the preview.",L"仅预览 - 不拦截桌面输入。按 Esc 关闭预览。",L"プレビューのみ - デスクトップ入力は制限されません。Esc で閉じます。"},
+    {Text::AgeProfile,L"Age profile",L"年龄档位",L"年齢プロファイル"},
+    {Text::AgeBaby,L"Baby (6-12 months)",L"婴儿（6-12 个月）",L"赤ちゃん（6〜12 か月）"},
+    {Text::AgeToddler,L"Toddler (1-2 years)",L"幼儿（1-2 岁）",L"よちよち（1〜2 歳）"},
+    {Text::AgeExplorer,L"Explorer (2-4 years)",L"小探索家（2-4 岁）",L"たんけん（2〜4 歳）"},
+    {Text::AgeReminder,L"Age profiles are optional presets, not assessments. Always supervise your child.",L"年龄档位只是可选预设，并非发育评估。请始终在旁看护孩子。",L"年齢プロファイルは任意のプリセットで、発達の評価ではありません。必ずお子さまを見守ってください。"},
+    {Text::Prompts,L"Gentle \"find it\" highlights (Explorer only, never scored)",L"温和的“找一找”提示（仅小探索家，不计分）",L"「さがしてみよう」表示（たんけんのみ・採点なし）"},
+    {Text::SoundTab,L"Sound",L"声音",L"サウンド"},
+    {Text::SoundEnable,L"Play soft sound effects",L"播放柔和音效",L"やさしい効果音を鳴らす"},
+    {Text::Volume,L"KidLock volume",L"KidLock 音量",L"KidLock の音量"},
+    {Text::Mute,L"Mute",L"静音",L"ミュート"},
+    {Text::TestSound,L"Play test sound",L"播放测试音",L"テスト音を再生"},
+    {Text::SoundNote,L"Sound is off by default. This volume is relative to the Windows volume and is not a hearing-safety limit, so check the system volume first. There is no background music, and sound never affects emergency unlock.",L"声音默认关闭。此音量相对于 Windows 音量，并不是听力安全上限，请先检查系统音量。没有背景音乐，声音也不会影响紧急解锁。",L"サウンドは初期設定でオフです。この音量は Windows の音量に対する相対値で、聴覚の安全を保証する上限ではありません。先にシステムの音量を確認してください。BGM はなく、サウンドが緊急解除に影響することはありません。"},
+    {Text::PointerStyle,L"Pointer style",L"指针样式",L"ポインターの形"},
+    {Text::PointerSoft,L"Soft circle",L"柔和圆点",L"やわらかい丸"},
+    {Text::PointerStar,L"Star",L"星星",L"星"},
+    {Text::PointerPaw,L"Paw",L"小爪印",L"肉球"},
+    {Text::PointerSize,L"Pointer size",L"指针大小",L"ポインターの大きさ"},
+    {Text::SizeSmall,L"Small",L"小",L"小"},
+    {Text::SizeMedium,L"Medium",L"中",L"中"},
+    {Text::SizeLarge,L"Large",L"大",L"大"},
+    {Text::ChildTab,L"Child Mode",L"儿童",L"子ども"},
+    {Text::SummaryIntensity,L"%s interaction",L"%s互动",L"動き：%s"},
+    {Text::SoundOn,L"Sound on (%u%%)",L"声音开启（%u%%）",L"サウンドあり（%u%%）"},
+    {Text::SoundOff,L"Sound off",L"声音关闭",L"サウンドなし"},
+    {Text::SoundMuted,L"Sound muted",L"已静音",L"ミュート中"},
+    {Text::DisplaySelected,L"Selected display",L"指定显示屏",L"選択したディスプレイ"},
+    {Text::ColumnCheck,L"Check",L"验收项目",L"確認項目"},
+    {Text::ColumnRequired,L"Required",L"必需",L"必須"},
+    {Text::ColumnStatus,L"Result",L"结果",L"結果"},
+    {Text::ColumnRecorded,L"Recorded",L"记录日期",L"記録日"},
+    {Text::RequiredMark,L"Critical",L"关键",L"重要"},
+    {Text::ChecklistRemaining,L"Still needed for unlimited sessions: %s",L"开放不限时会话仍需：%s",L"無制限セッションにまだ必要：%s"},
+    {Text::ChecklistAllDone,L"All critical checks are recorded as passed for this version.",L"本版本的全部关键验收均已记录为通过。",L"このバージョンの重要な確認はすべて合格として記録されています。"},
+    {Text::StatusEarlier,L"%s (earlier version, repeat)",L"%s（旧版本记录，请重新测试）",L"%s（以前のバージョン・再実施）"},
+    {Text::ChecklistGateShort,L"Unlimited sessions: %u of %u critical checks are recorded as passed for this version.",L"不限时会话：本版本 %u/%u 项关键验收已记录为通过。",L"無制限セッション：このバージョンで重要な確認 %u/%u 項目が合格として記録済みです。"},
+};
+constexpr bool TextTableOrdered() noexcept {
+    for (size_t i=0;i<std::size(textTable);++i)
+        if (static_cast<size_t>(textTable[i].key)!=i || !textTable[i].en || !textTable[i].zh || !textTable[i].ja) return false;
+    return true;
+}
+static_assert(std::size(textTable)==static_cast<size_t>(Text::Count),"One Text entry per key.");
+static_assert(TextTableOrdered(),"Every Text key needs one entry, in enum order, in all three languages.");
+
+inline Language ResolveLanguage(Language choice) noexcept {
+    if (choice==Language::English || choice==Language::Chinese || choice==Language::Japanese) return choice;
+    const auto language=GetUserDefaultUILanguage();
+    if (PRIMARYLANGID(language)==LANG_JAPANESE) return Language::Japanese;
+    if (language==MAKELANGID(LANG_CHINESE,SUBLANG_CHINESE_SIMPLIFIED) ||
+        language==MAKELANGID(LANG_CHINESE,SUBLANG_CHINESE_SINGAPORE))
+        return Language::Chinese;
+    return Language::English;
+}
+inline const wchar_t* Tr(Text key,Language language=Language::System) noexcept {
+    const auto index=static_cast<size_t>(key);
+    if (index>=std::size(textTable)) return L"";
+    const auto& entry=textTable[index];
+    switch (ResolveLanguage(language)) {
+    case Language::Chinese: return *entry.zh?entry.zh:entry.en;
+    case Language::Japanese: return *entry.ja?entry.ja:entry.en;
+    default: return entry.en;
+    }
+}
+// BCP-47 tag for DirectWrite so Han characters use the regional glyph forms.
+inline const wchar_t* LocaleName(Language language) noexcept {
+    switch (ResolveLanguage(language)) {
+    case Language::Chinese: return L"zh-CN";
+    case Language::Japanese: return L"ja-JP";
+    default: return L"en-US";
+    }
+}
+// Localized names of the persistent acceptance items (manual_results.h order).
+inline const wchar_t* AcceptanceName(size_t item,Language language) noexcept {
+    static constexpr const wchar_t* names[24][3]={
+        {L"Left Windows key",L"左 Windows 键",L"左 Windows キー"},
+        {L"Right Windows key",L"右 Windows 键",L"右 Windows キー"},
+        {L"Standalone Alt",L"单独按 Alt",L"Alt 単独"},
+        {L"Menu key",L"菜单键",L"アプリケーションキー"},
+        {L"Ordinary keyboard",L"普通按键",L"通常のキー"},
+        {L"Ordinary mouse",L"普通鼠标操作",L"通常のマウス操作"},
+        {L"Windows shortcuts",L"Windows 快捷键",L"Windows ショートカット"},
+        {L"Virtual pointer",L"虚拟指针",L"仮想ポインター"},
+        {L"Emergency unlock (keyboard)",L"紧急解锁（键盘）",L"緊急解除（キーボード）"},
+        {L"Automatic timeout",L"自动超时",L"自動タイムアウト"},
+        {L"Normal input restoration",L"正常输入恢复",L"通常入力の復元"},
+        {L"Repeated activation",L"重复启动",L"繰り返しの開始"},
+        {L"KidLock app closed unexpectedly",L"KidLock 主程序意外结束",L"KidLock 本体の予期しない終了"},
+        {L"Input helper closed unexpectedly",L"输入辅助程序意外结束",L"入力ヘルパーの予期しない終了"},
+        {L"KidLock app not responding",L"KidLock 主程序无响应",L"KidLock 本体の応答なし"},
+        {L"Input helper not responding",L"输入辅助程序无响应",L"入力ヘルパーの応答なし"},
+        {L"Multiple monitors",L"多显示屏",L"複数ディスプレイ"},
+        {L"Mixed DPI",L"混合 DPI",L"混在 DPI"},
+        {L"Session lock",L"会话锁定",L"セッションのロック"},
+        {L"Suspend / resume",L"睡眠 / 唤醒",L"スリープ / 復帰"},
+        {L"Display disconnection",L"显示屏断开",L"ディスプレイの切断"},
+        {L"Absolute pointing device",L"绝对定位设备",L"絶対座標ポインティングデバイス"},
+        {L"Additional buttons / horizontal wheel",L"附加按键 / 水平滚轮",L"追加ボタン / 横スクロール"},
+        {L"Mouse emergency gesture",L"鼠标紧急手势",L"マウスの緊急操作"},
+    };
+    if (item>=24) return L"";
+    const auto resolved=ResolveLanguage(language);
+    return names[item][resolved==Language::Chinese?1:(resolved==Language::Japanese?2:0)];
+}
+}
