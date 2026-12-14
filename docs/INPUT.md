@@ -124,19 +124,18 @@ event and keeps it across repeats; releasing any chord key clears it. The
 watchdog fires `Emergency` when `now ≥ start + 2000 ms`. No toggle (Caps/Num/Scroll)
 or IME state is ever read.
 
-### Mouse emergency gesture
+### Mouse buttons and the volume keys
 
-`PhysicalButtons::Update(message, flags)` is called in the low-level mouse
-callback *before* the suppression decision, for `WM_LBUTTONDOWN/UP` and
-`WM_RBUTTONDOWN/UP` only. Events carrying `LLMHF_INJECTED` or
-`LLMHF_LOWER_IL_INJECTED` are ignored, so `SendInput`, remote tools or other
-software cannot start or complete the gesture. When both buttons become down the
-start time is recorded (`HoldDeadline = start + 5000 ms`); releasing either
-button cancels. The watchdog fires `EmergencyMouse` (reason 11) at the deadline.
-State is reset on every `Prepare` and on every Raw Input device removal
-(`GIDC_REMOVAL`), so a button whose up-event was lost with a device cannot
-complete the gesture later. The gesture is evaluated in every armed mode that
-installs the mouse hook and bypasses the PIN.
+There is no mouse emergency gesture: it was removed in safety revision 3
+(ADR-32). Mouse buttons are suppressed and forwarded as cosmetic input only;
+reason value 11 is reserved and never sent. InputHost restores input when the
+Raw Input inventory reports no keyboard (or cannot be read), because the
+emergency chord would then be unreachable.
+
+Ctrl+Shift+Up / Down are ordinary suppressed keys for InputHost. KidLock.exe
+recognizes them after delivery (`input_mapping::VolumeStep`: key-down, not a
+repeat, Ctrl and Shift held) and changes only its own audio volume; they never
+reach a scene and never affect suppression or recovery.
 
 ### Decision functions
 
@@ -214,7 +213,7 @@ so the virtual pointer does not follow the "Enhance pointer precision" curve.
 | Input | Path while armed | Scene effect | Verified |
 |---|---|---|---|
 | Relative mouse motion | Raw Input deltas | Virtual pointer × sensitivity | Physically (P0.4) on one mouse |
-| Left / right buttons | LL hook, suppressed | Click actions; both held 5 s = emergency | Buttons yes; gesture not yet |
+| Left / right buttons | LL hook, suppressed | Click actions (no emergency gesture since safety revision 3) | Buttons yes |
 | Middle, X1, X2 buttons | LL hook, suppressed | None | Not physically |
 | Vertical / horizontal wheel | LL hook, suppressed | Wheel actions | Vertical only |
 | Precision touchpad pointer and tap | Arrive as mouse input; Raw Input relative deltas | As mouse | Not physically |

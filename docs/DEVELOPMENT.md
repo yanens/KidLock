@@ -60,7 +60,7 @@ PIN and logs are never touched (`test-data-isolation` checks this).
 ## Running
 
 `out/build/windows-x64-release/bin/Release/KidLock.exe`. Keep
-`KidLock.InputHost.exe` from the same build beside it (protocol v4 rejects
+`KidLock.InputHost.exe` from the same build beside it (protocol v5 rejects
 mismatched peers). Close other KidLock, probe and test instances first.
 
 Unarmed diagnostic modes of `KidLock.exe` (one argument each):

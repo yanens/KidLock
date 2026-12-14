@@ -21,6 +21,7 @@ struct FrameView {
     const PlaySession* session=nullptr;
     const PinPrompt* pin=nullptr;
     Language language=Language::System;
+    const wchar_t* volumeHud=nullptr;   // brief "Volume: N%" pill after Ctrl + Shift + Up / Down
 };
 // Procedural art. One visual language for every scene: soft pastel colours, rounded
 // silhouettes, gentle gradients, subtle shadows, dot eyes and rosy cheeks. Layers are
@@ -505,5 +506,12 @@ inline void DrawFrame(Painter& p,const Scene& scene,const FrameView& view) noexc
         }
     }
     drawing::Panels(p,scene,view);
+    if (view.volumeHud) {
+        // Soft translucent pill near the top centre, below a top caption when there is one.
+        const float width=scene.width(),w=std::min(260.0f,width-28),l=(width-w)*0.5f;
+        const float t=view.caption && !view.captionBottom?82.0f:20.0f;
+        p.Color(Rgba(1,1,1),0.80f); p.Round(l,t,l+w,t+46,23);
+        p.Color(Rgba(0.17f,0.30f,0.33f)); p.Text(view.volumeHud,l+14,t+9,l+w-14,t+42,view.language,false,true);
+    }
 }
 }

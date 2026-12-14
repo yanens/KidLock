@@ -25,14 +25,131 @@ struct AudioSettings {
 };
 constexpr unsigned defaultVolume=20,maxVolume=100;
 constexpr unsigned ClampVolume(unsigned volume) noexcept { return volume>maxVolume?maxVolume:volume; }
+// Ctrl + Shift + Up / Down step. A raise always makes sound audible again: it enables
+// sound, clears mute and lifts 0 to at least one step. A lowering never enables sound.
+constexpr unsigned volumeStep=10;
+constexpr AudioSettings AdjustVolume(AudioSettings settings,int deltaSteps) noexcept {
+    if (!deltaSteps) return settings;
+    const long long value=static_cast<long long>(ClampVolume(settings.volume))+
+        static_cast<long long>(deltaSteps)*static_cast<long long>(volumeStep);
+    settings.volume=static_cast<unsigned>(value<0?0:(value>maxVolume?maxVolume:value));
+    if (deltaSteps>0) {
+        settings.enabled=true; settings.muted=false;
+        if (settings.volume<volumeStep) settings.volume=volumeStep;
+    }
+    return settings;
+}
 constexpr unsigned sampleRate=22050;
 constexpr float synthPeak=0.5f;            // every synthesized buffer peaks at or below this
 
-// Deterministic synthesis of the five effects. Each has a soft attack and release so no
+// Deterministic instrument notes: short, original and synthesized from simple models
+// (additive harmonics, Karplus-Strong plucks, pitch-swept drums). No samples or assets.
+namespace instrument {
+constexpr float twoPi=6.2831853f;
+struct Note { float seconds,frequency; };
+constexpr Note Describe(SoundId id) noexcept {
+    switch (id) {
+    case SoundId::PianoC5: return {0.34f,523.25f};
+    case SoundId::PianoD5: return {0.34f,587.33f};
+    case SoundId::PianoE5: return {0.34f,659.25f};
+    case SoundId::PianoG5: return {0.34f,783.99f};
+    case SoundId::GuitarG4: return {0.36f,392.00f};
+    case SoundId::GuitarA4: return {0.36f,440.00f};
+    case SoundId::GuitarC5: return {0.36f,523.25f};
+    case SoundId::GuitarD5: return {0.36f,587.33f};
+    case SoundId::DrumKick: return {0.22f,170.0f};
+    case SoundId::DrumBongo: return {0.18f,310.0f};
+    case SoundId::DrumWoodblock: return {0.10f,760.0f};
+    case SoundId::XylophoneC5: return {0.24f,523.25f};
+    case SoundId::XylophoneE5: return {0.24f,659.25f};
+    case SoundId::XylophoneA5: return {0.24f,880.0f};
+    case SoundId::MusicBoxG5: return {0.38f,783.99f};
+    case SoundId::MusicBoxC6: return {0.38f,1046.50f};
+    default: return {0.1f,440.0f};
+    }
+}
+// Plucked string: a noise-filled delay line with an averaging low-pass (Karplus-Strong),
+// seeded per sound so every run produces identical samples.
+inline void Pluck(std::vector<float>& out,float frequency,unsigned rate,uint32_t seed) {
+    const size_t period=std::max<size_t>(2,static_cast<size_t>(static_cast<float>(rate)/frequency+0.5f));
+    std::vector<float> line(period);
+    uint32_t state=seed;
+    for (auto& value:line) {
+        state=state*1664525u+1013904223u;
+        value=static_cast<float>((state>>9)&0x3FFF)/8191.5f-1.0f;
+    }
+    // A gentle first pass removes the harshest high frequencies of the raw noise.
+    for (size_t i=0;i<period;++i) line[i]=0.5f*(line[i]+line[(i+1)%period]);
+    size_t index=0;
+    for (auto& sample:out) {
+        const float current=line[index],next=line[(index+1)%period];
+        sample=current;
+        line[index]=0.996f*0.5f*(current+next);
+        index=(index+1)%period;
+    }
+}
+inline void Render(SoundId id,std::vector<float>& out,unsigned rate) {
+    const auto note=Describe(id);
+    const float seconds=note.seconds,f=note.frequency;
+    double phase=0,phase2=0,phase3=0;
+    if (id>=SoundId::GuitarG4 && id<=SoundId::GuitarD5) {
+        Pluck(out,f,rate,0x9E3779B9u^(static_cast<uint32_t>(id)*2654435761u));
+        for (size_t i=0;i<out.size();++i) {
+            const float p=static_cast<float>(i)/static_cast<float>(out.size());
+            out[i]*=std::exp(-p*2.2f);
+        }
+        return;
+    }
+    for (size_t i=0;i<out.size();++i) {
+        const float t=static_cast<float>(i)/static_cast<float>(rate),p=t/seconds;
+        float value=0;
+        switch (id) {
+        case SoundId::DrumKick: {
+            const float sweep=62.0f+(f-62.0f)*std::exp(-t*28.0f);
+            phase+=twoPi*sweep/rate;
+            value=std::sin(static_cast<float>(phase))*std::exp(-p*4.5f);
+            break;
+        }
+        case SoundId::DrumBongo: {
+            const float sweep=230.0f+(f-230.0f)*std::exp(-t*40.0f);
+            phase+=twoPi*sweep/rate; phase2+=twoPi*sweep*1.52/rate;
+            value=(std::sin(static_cast<float>(phase))+0.35f*std::sin(static_cast<float>(phase2)))*std::exp(-p*5.5f);
+            break;
+        }
+        case SoundId::DrumWoodblock:
+            phase+=twoPi*f/rate; phase2+=twoPi*1180.0/rate;
+            value=(std::sin(static_cast<float>(phase))+0.6f*std::sin(static_cast<float>(phase2)))*std::exp(-p*7.0f);
+            break;
+        case SoundId::XylophoneC5: case SoundId::XylophoneE5: case SoundId::XylophoneA5:
+            phase+=twoPi*f/rate; phase2+=twoPi*f*3.98/rate;
+            value=std::sin(static_cast<float>(phase))*std::exp(-p*5.0f)+
+                0.28f*std::sin(static_cast<float>(phase2))*std::exp(-p*12.0f);
+            break;
+        case SoundId::MusicBoxG5: case SoundId::MusicBoxC6:
+            phase+=twoPi*f/rate; phase2+=twoPi*f*2.0/rate; phase3+=twoPi*f*3.0/rate;
+            value=(std::sin(static_cast<float>(phase))+0.32f*std::sin(static_cast<float>(phase2))*std::exp(-p*3.0f)+
+                0.12f*std::sin(static_cast<float>(phase3))*std::exp(-p*6.0f))*std::exp(-p*3.2f);
+            break;
+        default: {   // piano: decaying harmonics plus a short hammer transient
+            phase+=twoPi*f/rate; phase2+=twoPi*f*2.0/rate; phase3+=twoPi*f*3.0/rate;
+            const float body=std::sin(static_cast<float>(phase))+0.42f*std::sin(static_cast<float>(phase2))*std::exp(-p*2.0f)+
+                0.18f*std::sin(static_cast<float>(phase3))*std::exp(-p*4.0f);
+            const float hammer=t<0.012f?std::sin(static_cast<float>(phase3)*1.7f)*(1.0f-t/0.012f)*0.35f:0.0f;
+            value=(body+hammer)*std::exp(-p*3.4f);
+            break;
+        }
+        }
+        out[i]=value;
+    }
+}
+}
+
+// Deterministic synthesis of every sound. Each has a soft attack and release so no
 // buffer starts or ends with a click, and is normalized to synthPeak.
 inline std::vector<float> Synthesize(SoundId id,unsigned rate=sampleRate) {
     constexpr float twoPi=6.2831853f;
     float seconds=0.1f;
+    if (IsInstrument(id)) seconds=instrument::Describe(id).seconds;
     switch (id) {
     case SoundId::Pop: seconds=0.09f; break;
     case SoundId::Bubble: seconds=0.14f; break;
@@ -43,6 +160,7 @@ inline std::vector<float> Synthesize(SoundId id,unsigned rate=sampleRate) {
     }
     const size_t count=static_cast<size_t>(seconds*static_cast<float>(rate));
     std::vector<float> samples(count);
+    if (IsInstrument(id)) instrument::Render(id,samples,rate);
     double phase=0,phase2=0;
     for (size_t i=0;i<count;++i) {
         const float t=static_cast<float>(i)/static_cast<float>(rate),p=t/seconds;
@@ -63,7 +181,7 @@ inline std::vector<float> Synthesize(SoundId id,unsigned rate=sampleRate) {
         case SoundId::Click:
             phase+=twoPi*1500.0/rate;
             value=std::sin(static_cast<float>(phase))*std::exp(-p*6.0f); break;
-        default: break;
+        default: value=samples[i]; break;   // instrument note rendered above
         }
         const float attack=std::min(1.0f,t/0.005f),release=std::min(1.0f,(seconds-t)/0.012f);
         samples[i]=value*std::max(0.0f,attack)*std::max(0.0f,release);
@@ -85,7 +203,8 @@ inline std::vector<int16_t> ToPcm(const std::vector<float>& samples) {
 struct SoundPolicy {
     static constexpr unsigned voiceLimit=4;
     static constexpr size_t queueLimit=8;
-    static constexpr std::array<uint64_t,soundCount> minIntervalMs{120,90,250,400,80};
+    static constexpr std::array<uint64_t,soundCount> minIntervalMs{120,90,250,400,80,
+        80,80,80,80, 90,90,90,90, 70,60,60, 70,70,70, 90,90};
     static constexpr float Gain(unsigned volume) noexcept {
         return static_cast<float>(ClampVolume(volume))/static_cast<float>(maxVolume)/static_cast<float>(voiceLimit);
     }
@@ -239,6 +358,12 @@ public:
     bool active() const noexcept { return backend_!=nullptr; }
     const AudioStats& stats() const noexcept { return stats_; }
     const AudioSettings& settings() const noexcept { return settings_; }
+    // Applies a Ctrl + Shift + Up / Down change and returns the new settings. Lowering to
+    // zero or muting does not cut sounds already playing; they end within 400 ms.
+    AudioSettings AdjustVolume(int deltaSteps) noexcept {
+        settings_=audio::AdjustVolume(settings_,deltaSteps);
+        return settings_;
+    }
 };
 
 // Recording backend for unattended tests: nothing reaches a device.

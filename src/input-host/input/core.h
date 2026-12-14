@@ -94,39 +94,6 @@ public:
     }
     void Reset() noexcept { down_.fill(false); holding_ = false; }
 };
-// Mouse emergency gesture: physical left AND right buttons held together for five
-// seconds. Injected input never changes the state. Releasing either button cancels.
-class PhysicalButtons {
-    bool left_ = false, right_ = false, holding_ = false;
-    uint64_t holdStart_ = 0;
-public:
-    static bool Injected(DWORD flags) noexcept {
-        return (flags & (LLMHF_INJECTED | LLMHF_LOWER_IL_INJECTED)) != 0;
-    }
-    // Returns true when the message is a left/right button transition that was applied.
-    bool Update(WPARAM message, DWORD flags) noexcept {
-        if (Injected(flags)) return false;
-        switch (message) {
-        case WM_LBUTTONDOWN: left_ = true; break;
-        case WM_LBUTTONUP: left_ = false; break;
-        case WM_RBUTTONDOWN: right_ = true; break;
-        case WM_RBUTTONUP: right_ = false; break;
-        default: return false;
-        }
-        if (!Both()) holding_ = false;
-        return true;
-    }
-    bool Both() const noexcept { return left_ && right_; }
-    uint64_t HoldDeadline(uint64_t now) noexcept {
-        if (!Both()) { holding_ = false; return 0; }
-        if (!holding_) { holdStart_ = now; holding_ = true; }
-        return holdStart_ + timing::mouseEmergencyHoldMs;
-    }
-    bool Emergency(uint64_t now) noexcept {
-        const auto due = HoldDeadline(now); return due != 0 && now >= due;
-    }
-    void Reset() noexcept { left_ = right_ = holding_ = false; holdStart_ = 0; }
-};
 // Complete native decisions of the two hook callbacks. Default deny: while armed, every
 // keyboard message (Windows logo keys, Alt, Menu, function and media keys included) is
 // suppressed; nothing is suppressed before arming, after recovery or past the deadline.
@@ -161,25 +128,21 @@ inline POINT MapAbsolute(LONG x, LONG y, const RECT& desktop) noexcept {
     return { map(x, desktop.left, desktop.right - desktop.left),
              map(y, desktop.top, desktop.bottom - desktop.top) };
 }
-// Device-change handling. Removal resets stale held-key/button state. If the device
-// inventory cannot be read, or no device remains that can perform an emergency gesture
-// in this mode, input is restored.
+// Device-change handling. Removal resets stale held-key state. If the device inventory
+// cannot be read, or no keyboard remains that can perform the emergency chord, input is
+// restored.
 struct DeviceCounts { unsigned keyboards = 0, mice = 0; bool valid = false; };
 enum class DeviceAction { Continue, ResetState, Recover };
-inline DeviceAction ClassifyDevices(const DeviceCounts& counts, bool removal, uint32_t mode) noexcept {
-    if (!counts.valid) return DeviceAction::Recover;
-    const bool keyboardEmergency = counts.keyboards > 0;
-    const bool mouseEmergency = HasMouse(mode) && counts.mice > 0;
-    if (!keyboardEmergency && !mouseEmergency) return DeviceAction::Recover;
+inline DeviceAction ClassifyDevices(const DeviceCounts& counts, bool removal, uint32_t) noexcept {
+    if (!counts.valid || counts.keyboards == 0) return DeviceAction::Recover;
     return removal ? DeviceAction::ResetState : DeviceAction::Continue;
 }
 inline Reason Recovery(uint64_t now, uint64_t deadline, uint64_t heartbeat,
-                       bool parentAlive, bool emergency, bool mouseEmergency = false) noexcept {
+                       bool parentAlive, bool emergency) noexcept {
     if (!parentAlive) return Reason::ParentLost;
     if (now >= deadline) return Reason::Deadline;
     if (now - heartbeat >= timing::heartbeatTimeoutMs) return Reason::HeartbeatLost;
     if (emergency) return Reason::Emergency;
-    if (mouseEmergency) return Reason::EmergencyMouse;
     return Reason::None;
 }
 template<class T, size_t N> class Queue {

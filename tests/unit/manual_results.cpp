@@ -20,12 +20,17 @@ int main() {
     check(parsed.at(0).status==ManualStatus::Passed && parsed.at(0).utc==123,"round trip");
     check(parsed.at(1).status==ManualStatus::Unavailable && parsed.at(2).status==ManualStatus::Pending,"round trip states");
     rejects("KidLockAcceptance 9\n","unknown schema");
-    rejects(results.Serialize()+"0 1 123 2\n","trailing data");
+    rejects(results.Serialize()+"0 1 123 3\n","trailing data");
     auto corrupt=results.Serialize();
     corrupt.replace(corrupt.find("0 1 123"),7,"0 9 123"); rejects(corrupt,"invalid status");
     corrupt=results.Serialize(); corrupt.replace(corrupt.find("0 1 123"),7,"0 1 -1"); rejects(corrupt,"negative time");
-    corrupt=results.Serialize(); corrupt.replace(corrupt.find("0 1 123 2"),9,"0 1 123 9"); rejects(corrupt,"future revision");
-    corrupt=results.Serialize(); corrupt.replace(corrupt.find("0 1 123 2"),9,"0 1 123 0"); rejects(corrupt,"pass without revision");
+    corrupt=results.Serialize(); corrupt.replace(corrupt.find("0 1 123 3"),9,"0 1 123 9"); rejects(corrupt,"future revision");
+    corrupt=results.Serialize(); corrupt.replace(corrupt.find("0 1 123 3"),9,"0 1 123 0"); rejects(corrupt,"pass without revision");
+    // Revision 3: keyboard-only emergency. Nine critical items; the retired mouse gesture
+    // (item 23) stays listed but is never required.
+    static_assert(safetyRevision==3 && criticalItems.size()==9 && acceptanceItems.size()==24);
+    for (const auto item:criticalItems) check(item!=23 && item<acceptanceItems.size(),"critical item valid and not the retired gesture");
+    check(!CriticalItem(23) && CriticalItem(8),"mouse gesture no longer critical");
     rejects(std::string(4097,'x'),"oversized");
     // Gate: unlimited mode needs every critical item passed under the current revision.
     ManualResults gate;
@@ -49,6 +54,12 @@ int main() {
     check(!migrated.Current(8) && migrated.at(23).status==ManualStatus::Pending,"legacy pass stale, new item pending");
     check(!migrated.Gate().open() && migrated.Gate().passed==0,"legacy evidence does not open the gate");
     rejects("KidLockAcceptance 1\n0 1 5\n","truncated legacy");
+    // Revision 2 records (the previous gate, which required the mouse gesture) are stale.
+    std::string revision2="KidLockAcceptance 2\n";
+    for (size_t i=0;i<24;++i) revision2+=std::to_string(i)+" 1 "+std::to_string(900+i)+" 2\n";
+    const auto revision2Results=ManualResults::Parse(revision2);
+    check(revision2Results.at(8).status==ManualStatus::Passed && revision2Results.at(8).revision==2 && !revision2Results.Current(8),"revision 2 pass visible but stale");
+    check(!revision2Results.Gate().open() && revision2Results.Gate().passed==0,"revision 2 evidence never opens the gate");
     // Storage in the build-local test data directory only.
     const auto directory=DataDirectory()/
         (L"acceptance-test-"+std::to_wstring(GetCurrentProcessId())+L"-"+std::to_wstring(Now()));

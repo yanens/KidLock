@@ -19,9 +19,10 @@ application.
 
 ## Functional requirements and current scope
 
-Status for version 1.3.0 (P3, final feature set; released as the verified RC1 package until stable promotion, ACCEPTANCE section 11). The user reported final supervised acceptance complete; per-item records are listed in ACCEPTANCE. "Physical verification pending" means the
+Status for version 1.3.0 (P3, final feature set; released as the verified RC1 package until stable promotion, ACCEPTANCE section 11; the maintenance source after safety revision 3 is labelled RC2, ACCEPTANCE section 12). The user reported final supervised acceptance complete; per-item records are listed in ACCEPTANCE. "Physical verification pending" means the
 behaviour is implemented and covered by automated tests, but the physical
-checklist for safety revision 2 has not been performed on real hardware.
+checklist for the current safety revision (3, maintenance change ADR-32) has
+not been performed on real hardware.
 
 | Requirement | Status |
 |---|---|
@@ -37,13 +38,14 @@ checklist for safety revision 2 has not been performed on real hardware.
 | Optional sound effects (off by default, 20 % relative volume, mute, test sound, no music) | Implemented; policy tested with a mock; real playback not verified automatically |
 | Display modes: Primary (default), Selected, All; fallback to primary | Implemented; multi-monitor hardware pending |
 | Session durations 3 / 5 (default) / 10 / 15 minutes | Implemented; physical verification pending |
-| Unlimited sessions and Restart | Implemented; locked until all 10 critical checks are recorded as passed |
+| Unlimited sessions and Restart | Implemented; locked until all 9 critical checks (safety revision 3) are recorded as passed |
 | Bounded safety deadline (play duration + 5 minutes) while the gate is closed | Implemented; physical verification pending |
 | Rest Mode after a timed session (static scene, input still suppressed) | Implemented; physical verification pending |
 | Parent controls inside the scene (Continue / Restart / End) via Ctrl+Shift+F11 | Implemented; physical verification pending |
 | Optional parent PIN for Restart and End | Implemented; physical verification pending |
 | Emergency unlock: hold Ctrl+Shift+F12 for 2 s | Implemented; physical verification pending for this build |
-| Emergency unlock: hold left + right mouse buttons for 5 s | Implemented; physical verification pending |
+| Emergency unlock: hold left + right mouse buttons for 5 s | Removed in safety revision 3 (ADR-32) |
+| Volume keys (Ctrl+Shift+Up / Down) and synthesized instrument notes | Implemented (maintenance, ADR-33); physical verification pending |
 | Safety Check window and separately confirmed 15 s supervised test | Implemented; physical verification pending for this build |
 | Settings (schema 3): language, theme, close behaviour, scene, age profile, prompts, intensity, display, duration, pointer visibility/style/size/sensitivity, effects, sound, volume, mute, PIN | Implemented; older schemas migrate |
 | Localization: English, Simplified Chinese, Japanese | Implemented |
@@ -85,7 +87,8 @@ display transition.
 - Anyone who knows an emergency method can exit; the PIN protects only the
   parent menu.
 - Display topology or scaling changes end a session.
-- Touchpads without separate buttons may not produce the mouse gesture.
+- Without a working keyboard there is no physical emergency unlock; the safety
+  deadline or the parent menu ends the session.
 - Physical acceptance of this build is pending.
 
 ## Maintenance after 1.3.0

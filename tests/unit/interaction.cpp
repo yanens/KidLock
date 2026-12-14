@@ -30,6 +30,33 @@ void Mapping() {
     Check(input_mapping::ToInteraction(click,now)->kind==InteractionKind::SecondaryClick,"right button maps to SecondaryClick");
     click.message=WM_LBUTTONUP;
     Check(!input_mapping::ToInteraction(click,now),"button release is silent");
+    // Volume keys: Ctrl + Shift + Up / Down, first press only; never a scene interaction.
+    Check(input_mapping::VolumeStep(Key(VK_UP,now,false,3))==1,"Ctrl+Shift+Up raises");
+    Check(input_mapping::VolumeStep(Key(VK_DOWN,now,false,3))==-1,"Ctrl+Shift+Down lowers");
+    Check(input_mapping::VolumeStep(Key(VK_UP,now,false,7))==1,"extra Alt does not block the chord");
+    Check(input_mapping::VolumeStep(Key(VK_UP,now,true,3))==0,"auto-repeat does not step");
+    Check(input_mapping::VolumeStep(Key(VK_UP,now,false,1))==0 && input_mapping::VolumeStep(Key(VK_UP,now,false,2))==0,
+        "both Ctrl and Shift are required");
+    Check(input_mapping::VolumeStep(Key(VK_UP,now))==0 && input_mapping::VolumeStep(Key(VK_LEFT,now,false,3))==0 &&
+        input_mapping::VolumeStep(Key('A',now,false,3))==0,"other keys are not volume keys");
+    {
+        auto release=Key(VK_UP,now,false,3); release.message=WM_KEYUP;
+        Check(input_mapping::VolumeStep(release)==0,"key release does not step");
+        auto sys=Key(VK_DOWN,now,false,3); sys.message=WM_SYSKEYDOWN;
+        Check(input_mapping::VolumeStep(sys)==-1,"system key-down also counts");
+        Input button{}; button.type=InputType::Button; button.message=WM_LBUTTONDOWN; button.modifiers=3; button.vk=VK_UP;
+        Check(input_mapping::VolumeStep(button)==0,"only key events count");
+    }
+    Check(!input_mapping::ToInteraction(Key(VK_UP,now,false,3),now) && !input_mapping::IsParentChord(Key(VK_UP,now,false,3)),
+        "volume keys never reach scenes or the parent menu");
+    // Instrument notes follow accepted key presses and clicks; moves, wheel and throttled input are silent.
+    Check(PlaysNote(InteractionKind::KeyPress,InteractionOutcome::Ambient) &&
+        PlaysNote(InteractionKind::PrimaryClick,InteractionOutcome::Object) &&
+        PlaysNote(InteractionKind::SecondaryClick,InteractionOutcome::Ambient),"accepted input plays a note");
+    Check(!PlaysNote(InteractionKind::KeyPress,InteractionOutcome::Throttled) &&
+        !PlaysNote(InteractionKind::PrimaryClick,InteractionOutcome::None) &&
+        !PlaysNote(InteractionKind::Wheel,InteractionOutcome::Ambient) &&
+        !PlaysNote(InteractionKind::PointerMove,InteractionOutcome::None),"throttled, wheel and moves are silent");
     Input wheel{}; wheel.type=InputType::Wheel; wheel.wheel=-240; wheel.timeMs=now;
     const auto mapped=input_mapping::ToInteraction(wheel,now);
     Check(mapped && mapped->kind==InteractionKind::Wheel && mapped->delta==-240,"wheel keeps its delta");

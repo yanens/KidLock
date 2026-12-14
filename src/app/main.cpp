@@ -83,6 +83,17 @@ struct App {
         const auto diagnostics=overlays->Finish();
         overlays.reset();
         NoteDiagnostics(diagnostics);
+        // Volume chosen with Ctrl + Shift + Up / Down in Child Mode becomes the saved setting.
+        if (!supervisedSession && diagnostics.audioChanged) {
+            try {
+                auto settings=settingsStore.get();
+                settings.sound=diagnostics.finalAudio.enabled;
+                settings.volume=audio::ClampVolume(diagnostics.finalAudio.volume);
+                settings.mute=diagnostics.finalAudio.muted;
+                if (settings.Valid()) settingsStore.Save(settings);
+                ApplySummary();
+            } catch (...) {}
+        }
     }
     uint64_t overlayStarted=0,programStarted=Now(),windowReadyMs=0,activationStarted=0,armedAt=0,closingAt=0,framesAtArm=0,framesAtClose=0;
     ~App() {

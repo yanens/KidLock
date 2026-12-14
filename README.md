@@ -48,7 +48,9 @@ No accounts. No advertisements. No cloud services. No telemetry.
 - Virtual pointer in three styles and sizes; the real cursor never moves.
 - Baby, Toddler and Explorer age profiles.
 - Gentle, Normal and Lively intensity settings.
-- Optional synthesized sound effects, off by default; no music.
+- Optional synthesized instrument notes (piano, guitar, drums, xylophone,
+  music box) for key presses and clicks, off by default; no music, no audio
+  files. Ctrl + Shift + Up / Down change the volume during Child Mode.
 - Bounded interaction queues and object counts.
 
 ### Parent controls
@@ -82,19 +84,20 @@ Screenshots are offscreen renders of the actual application at 96 DPI.
 
 ## Emergency recovery
 
-KidLock provides two emergency exit methods:
+KidLock provides one physical emergency exit:
 
 | Method | Action |
 |---|---|
 | Keyboard | Hold **Ctrl + Shift + F12** for 2 seconds |
-| Mouse | Hold the **left and right mouse buttons** together for 5 seconds |
+
+There is no mouse emergency gesture (removed in safety revision 3). If no
+keyboard remains connected during a session, input is restored automatically.
 
 Emergency recovery is handled by the input helper and does not require the
 parent PIN. Ctrl + Alt + Delete is never blocked. KidLock also provides a
 bounded 15-second Safety Check for supervised practice.
 
-Some hardware cannot produce these gestures (for example a touchpad without
-separate buttons). Always verify emergency recovery on the intended computer
+Always verify emergency recovery on the intended computer
 before using Child Mode; no user-mode program can guarantee recovery from every
 operating-system or hardware failure.
 
@@ -103,7 +106,7 @@ operating-system or hardware failure.
 ### System requirements
 
 - Windows 11 x64 with a standard user account; no administrator rights.
-- A keyboard and a mouse with separate left and right buttons.
+- A keyboard (required for the emergency unlock) and a mouse.
 
 ### Usage
 
@@ -115,8 +118,8 @@ the portable package as described below.
 2. Launch `KidLock.exe`. Nothing is blocked until you start Child Mode.
 3. Select a scene, age profile and session duration. Click the preview to try
    the scene in an ordinary window.
-4. Open **Safety Check** and run the 15-second test to practise both emergency
-   exits.
+4. Open **Safety Check** and run the 15-second test to practise the emergency
+   unlock.
 5. Start Child Mode, confirm, and release all keys and buttons.
 
 See the [User Guide](docs/USER_GUIDE.md) for detailed instructions.
@@ -281,10 +284,10 @@ substitute for adult supervision.
 
 - Ctrl + Alt + Delete, the secure desktop and power or session changes are
   outside its control; they end the session.
-- Unlimited sessions stay locked until a parent records the ten critical
+- Unlimited sessions stay locked until a parent records the nine critical
   recovery checks as passed on that computer.
 - Pens, touch, game controllers, remote desktop and vendor-specific devices are
-  not supported; touchpads may not produce the mouse emergency gesture.
+  not supported.
 - The executables are not code-signed, so Windows SmartScreen may warn on first
   start.
 

@@ -18,6 +18,13 @@ constexpr bool IsParentChord(const Input& event) noexcept {
         (event.message==WM_KEYDOWN || event.message==WM_SYSKEYDOWN) && !event.repeat &&
         (event.modifiers&3)==3;
 }
+// Ctrl + Shift + Up / Down change KidLock's own volume by one step (+1 / -1); 0 otherwise.
+// Only first presses count, so a held key changes the volume once.
+constexpr int VolumeStep(const Input& event) noexcept {
+    if (event.type!=InputType::Key || (event.message!=WM_KEYDOWN && event.message!=WM_SYSKEYDOWN) ||
+        event.repeat || (event.modifiers&3)!=3) return 0;
+    return event.vk==VK_UP?1:(event.vk==VK_DOWN?-1:0);
+}
 constexpr bool Stale(const Input& event,uint64_t now) noexcept {
     return event.timeMs!=0 && now>event.timeMs && now-event.timeMs>staleMs;
 }

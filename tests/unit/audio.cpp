@@ -33,6 +33,54 @@ int main() {
         const auto pcm=ToPcm(a);
         Check(pcm.size()==a.size(),"PCM conversion keeps length");
     }
+    static_assert(soundCount==21 && firstInstrumentSound==5 && instrumentSoundCount==16);
+    static_assert(SoundPolicy::minIntervalMs.size()==soundCount);
+    for (unsigned i=firstInstrumentSound;i<soundCount;++i)
+        Check(SoundPolicy::minIntervalMs[i]>=60 && SoundPolicy::minIntervalMs[i]<=90,"instrument intervals are 60-90 ms");
+    {   // Instrument notes differ from each other (distinct synthesis, not one shared buffer).
+        Check(Synthesize(SoundId::PianoC5)!=Synthesize(SoundId::PianoD5) &&
+            Synthesize(SoundId::GuitarG4)!=Synthesize(SoundId::GuitarA4) &&
+            Synthesize(SoundId::DrumKick)!=Synthesize(SoundId::DrumBongo),"instrument notes are distinct");
+    }
+    {   // Random instrument picker: deterministic, in range, never the same note twice in a row.
+        RandomInstrument a(1234),b(1234);
+        std::array<unsigned,soundCount> seen{};
+        unsigned previous=soundCount;
+        for (int i=0;i<2000;++i) {
+            const auto id=a.Next(); const auto index=static_cast<unsigned>(id);
+            Check(id==b.Next(),"picker is deterministic for one seed");
+            Check(IsInstrument(id) && index>=firstInstrumentSound && index<soundCount,"picker stays in the instrument range");
+            Check(index!=previous,"picker never repeats the previous note");
+            previous=index; ++seen[index];
+        }
+        for (unsigned i=firstInstrumentSound;i<soundCount;++i) Check(seen[i]>0,"every instrument note is reachable");
+        for (unsigned i=0;i<firstInstrumentSound;++i) Check(seen[i]==0,"legacy cues are never picked");
+    }
+    {   // Volume keys: 10 percent steps, clamped to 0..100; a raise makes sound audible.
+        static_assert(volumeStep==10);
+        AudioSettings s{true,20,false};
+        Check(AdjustVolume(s,1).volume==30 && AdjustVolume(s,-1).volume==10,"one step is 10 percent");
+        Check(AdjustVolume(s,-5).volume==0 && !AdjustVolume(s,-5).Audible(),"lowering clamps at 0");
+        Check(AdjustVolume(AudioSettings{true,95,false},1).volume==100 && AdjustVolume(s,20).volume==100,"raising clamps at 100");
+        const auto enabled=AdjustVolume(AudioSettings{false,20,false},1);
+        Check(enabled.enabled && enabled.volume==30 && enabled.Audible(),"a raise enables sound");
+        const auto unmuted=AdjustVolume(AudioSettings{true,40,true},1);
+        Check(!unmuted.muted && unmuted.volume==50,"a raise clears mute");
+        const auto fromZero=AdjustVolume(AudioSettings{false,0,true},1);
+        Check(fromZero.Audible() && fromZero.volume==10,"a raise from zero gives at least one step");
+        const auto lowered=AdjustVolume(AudioSettings{false,20,true},-1);
+        Check(!lowered.enabled && lowered.muted && lowered.volume==10,"a lowering never enables or unmutes");
+        Check(AdjustVolume(s,0).volume==20,"no step keeps the volume");
+        Harness h; AudioEngine engine(AudioSettings{false,0,false},h.Factory());
+        Check(!engine.Request(SoundId::PianoC5,1000),"disabled engine is silent");
+        const auto after=engine.AdjustVolume(1);
+        Check(after.Audible() && engine.settings().volume==10 && h.created==0,"engine raise enables without opening a device");
+        Check(engine.Request(SoundId::PianoC5,1000),"raised engine accepts a note");
+        engine.Pump();
+        Check(h.created==1 && h.log->plays==1 && h.log->lastGain==SoundPolicy::Gain(10),"note plays at the new gain");
+        engine.AdjustVolume(-1);
+        Check(!engine.settings().Audible() && !engine.Request(SoundId::PianoD5,5000),"lowered to zero is silent");
+    }
     // Mixing bound: the maximum number of voices at full volume never clips.
     Check(SoundPolicy::WorstCasePeak(100)<=0.5f+1e-6f && SoundPolicy::Gain(0)==0,"mixing never clips");
     {   // Disabled, muted or zero volume: no backend is ever created.

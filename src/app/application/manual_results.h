@@ -11,7 +11,8 @@ namespace kidlock {
 // behavior changes. Results recorded under an older revision remain visible but no
 // longer count toward the acceptance gate, so they must be repeated.
 // Revision 1: P0-P1.3. Revision 2: P1 (mouse gesture, Bounded policy, event classification).
-constexpr uint32_t safetyRevision=2;
+// Revision 3: mouse emergency gesture removed; keyboard-only emergency and device rule.
+constexpr uint32_t safetyRevision=3;
 // Index order is persistent; new items are only appended.
 constexpr std::array<const wchar_t*,24> acceptanceItems{
     L"Left Windows key",L"Right Windows key",L"Standalone Alt",L"Menu key",
@@ -21,11 +22,12 @@ constexpr std::array<const wchar_t*,24> acceptanceItems{
     L"Parent unresponsive",L"InputHost unresponsive",L"Multiple monitors",
     L"Mixed DPI",L"Session lock",L"Suspend / resume",L"Display disconnection",
     L"Absolute pointing device",L"Additional buttons / horizontal wheel",
-    L"Mouse emergency gesture"
+    L"Mouse emergency gesture (retired)"
 };
 // Critical physical recovery items. Unlimited Child Mode stays unavailable until each of
 // these is recorded as Passed by the user under the current safety revision.
-constexpr std::array<size_t,10> criticalItems{8,23,9,10,12,13,14,15,18,19};
+// Item 23 (the retired mouse emergency gesture) stays in the list but is never required.
+constexpr std::array<size_t,9> criticalItems{8,9,10,12,13,14,15,18,19};
 enum class ManualStatus : unsigned { Pending,Passed,Failed,Unavailable };
 struct ManualResult { ManualStatus status=ManualStatus::Pending; uint64_t utc=0; uint32_t revision=0; };
 struct GateStatus {

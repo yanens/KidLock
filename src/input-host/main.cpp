@@ -16,7 +16,6 @@ constexpr UINT recoveryMessage = WM_APP+7;
 struct Host {
     Lifecycle lifecycle;
     PhysicalKeys keys;
-    PhysicalButtons buttons;
     Queue<Input,128> events;
     Queue<Packet,16> controls;
     Input pointer{};
@@ -25,13 +24,13 @@ struct Host {
     HHOOK keyboard=nullptr, mouse=nullptr;
     HWND rawWindow=nullptr; bool rawRegistered=false;
     std::atomic<bool> active{false}, stopping{false};
-    std::atomic<uint64_t> heartbeat{0}, deadline{0}, emergencyDue{0}, mouseEmergencyDue{0};
+    std::atomic<uint64_t> heartbeat{0}, deadline{0}, emergencyDue{0};
     std::atomic<Reason> recovery{Reason::None};
     DWORD thread=0;
     uint32_t mode=0; SessionPolicy policy=SessionPolicy::Supervised;
     unsigned dropped=0,rawMoves=0,emergencyStarts=0,emergencyReleases=0; bool rawEver=false;
-    unsigned mouseEmergencyStarts=0,mouseEmergencyReleases=0,deviceArrivals=0,deviceRemovals=0;
-    std::atomic<bool> emergencyFired{false}, mouseEmergencyFired{false};
+    unsigned deviceArrivals=0,deviceRemovals=0;
+    std::atomic<bool> emergencyFired{false};
     bool hello=false, exit=false;
     uint64_t idleSince=Now(), lastBeat=0, recoveryAt=0;
     HANDLE parent=nullptr;
@@ -49,8 +48,8 @@ struct Host {
         PostThreadMessageW(thread,recoveryMessage,0,0);
     }
     void ResetPhysicalState() noexcept {
-        keys.Reset(); buttons.Reset();
-        emergencyDue.store(0); mouseEmergencyDue.store(0);
+        keys.Reset();
+        emergencyDue.store(0);
     }
     HookState Hooks(uint64_t now) const noexcept {
         return {active.load(),mode,recovery.load()!=Reason::None,now,deadline.load()};
@@ -146,14 +145,6 @@ LRESULT CALLBACK Mouse(int code,WPARAM message,LPARAM data) noexcept {
     auto& h=*host;
     const uint64_t now=Now();
     const auto& mouse=*reinterpret_cast<const MSLLHOOKSTRUCT*>(data);
-    // The emergency gesture is tracked from Prepare onward, independent of suppression.
-    if (h.buttons.Update(message,mouse.flags)) {
-        const auto previous=h.mouseEmergencyDue.load();
-        const auto next=h.buttons.HoldDeadline(now);
-        if (!previous && next) ++h.mouseEmergencyStarts;
-        if (previous && !next) ++h.mouseEmergencyReleases;
-        h.mouseEmergencyDue.store(next);
-    }
     if (!MouseDecision(code,message,h.Hooks(now))) return CallNextHookEx(nullptr,code,message,data);
     Input event{};
     event.type=message==WM_MOUSEMOVE ? InputType::Move :
@@ -249,8 +240,7 @@ void WriteDiagnostics(const Host& h) noexcept {
         for (auto byte:h.session) out<<std::hex<<static_cast<unsigned>(byte)<<' ';
         out<<std::dec<<" dropped_animation_events="<<h.dropped<<" policy="<<static_cast<unsigned>(h.policy)<<" mode="<<h.mode<<" raw_registered="<<h.rawEver<<" raw_moves="<<h.rawMoves<<" emergency_holds="<<h.emergencyStarts
             <<" emergency_releases="<<h.emergencyReleases<<" emergency_fired="<<h.emergencyFired.load()
-            <<" mouse_emergency_holds="<<h.mouseEmergencyStarts<<" mouse_emergency_releases="<<h.mouseEmergencyReleases
-            <<" mouse_emergency_fired="<<h.mouseEmergencyFired.load()<<" device_arrivals="<<h.deviceArrivals
+            <<" device_arrivals="<<h.deviceArrivals
             <<" device_removals="<<h.deviceRemovals<<"\n";
         for (size_t i=0;i<h.noteCount;++i) {
             const auto& n=h.notes[i];
@@ -363,13 +353,12 @@ int Run(int argc,wchar_t** argv) {
     std::thread watchdog([&h] {
         while (!h.stopping.load()) {
             const auto now=Now();
-            const auto due=h.emergencyDue.load(),mouseDue=h.mouseEmergencyDue.load();
+            const auto due=h.emergencyDue.load();
             const auto deadline=h.deadline.load();
             const auto reason=Recovery(now,deadline?deadline:UINT64_MAX,h.heartbeat.load(),
-                WaitForSingleObject(h.parent,0)==WAIT_TIMEOUT,due && now>=due,mouseDue && now>=mouseDue);
+                WaitForSingleObject(h.parent,0)==WAIT_TIMEOUT,due && now>=due);
             if (reason!=Reason::None) {
                 if (reason==Reason::Emergency) h.emergencyFired.store(true);
-                if (reason==Reason::EmergencyMouse) h.mouseEmergencyFired.store(true);
                 h.RequestRecovery(reason); break;
             }
             Sleep(5);

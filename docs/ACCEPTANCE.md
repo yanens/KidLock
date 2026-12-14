@@ -8,6 +8,15 @@ as the development foundation (section 0). The final checklist is section 9 and
 the stable promotion process is section 10. Automated verification never proves
 physical interception or recovery.
 
+**Maintenance after 1.3.0 (section 12):** the source is now at **safety
+revision 3** and protocol 5. The mouse emergency gesture was removed and the
+gate needs **9** critical items; volume keys and instrument notes were added.
+The source no longer matches the RC1 package and builds from it are labelled
+**1.3.0 P3 RC2** (`KIDLOCK_CANDIDATE=RC2`). Section 9 must be repeated for
+revision 3 with an RC2 package before any stable promotion. RC1 remains the
+last released package; no RC2 package has been built yet.
+Sections 0–11 are kept as the historical record of revision 2.
+
 ## 0. P1 closure (2026-11-28)
 
 | Fact | Status | Evidence |
@@ -105,7 +114,7 @@ restoration, because no hooks were armed.
 | Keyboard / mouse suppression, combined | Physical verification passed (P0) | Sections 3.2, 3.4, 3.6 |
 | Keyboard emergency chord | Physical verification passed (P0/P1 foundation); **stale** for revision 2 | Sections 3.3, 3.7 |
 | Automatic 15 s timeout | Physical verification passed (P0); **stale** for revision 2 | Sections 3.2, 3.6 |
-| Mouse emergency gesture | Pending physical verification | Logic: `input-host-core` |
+| Mouse emergency gesture | Removed in safety revision 3 (ADR-32); never verified physically as an item | — |
 | Bounded session deadline | Pending physical verification | Logic: `input-host-core`, `session-rest-unlimited-parent` |
 | Process failure recovery with hooks armed | Pending physical verification | Unarmed automated evidence above |
 | Session lock, suspend/resume, AC/battery ignore | Pending physical verification | Classification: `power-session-device-classification` |
@@ -125,8 +134,8 @@ restoration, because no hooks were armed.
 | Active fullscreen performance | Pending physical verification | Hidden idle baselines and a hidden render-benchmark proxy (section 5) |
 | Clean-machine portability | Pending physical verification | Development host only |
 
-The in-app gate stays closed until the parent records the ten critical items
-below as Passed for safety revision 2.
+The in-app gate stays closed until the parent records the critical items as
+Passed for the current safety revision (since revision 3: nine items, section 12).
 
 ## 3. Physical evidence log (P0 and P1 foundation, safety revision 1)
 
@@ -503,7 +512,7 @@ restoration is **Failed** and blocks stable promotion.
 | # | Check | Expected | Result |
 |---|---|---|---|
 | E1 **C** | Ctrl+Shift+F12 held 2 s during busy play with sound enabled | Input restored at about 2 s; sound stops ("Emergency unlock (keyboard)") | Pending physical verification |
-| E2 **C** | Left and right mouse buttons held 5 s | Input restored at about 5 s ("Mouse emergency gesture") | Pending physical verification |
+| E2 | Left and right mouse buttons held 5 s (revision 3) | Nothing happens; the session continues (the gesture was removed) | Pending physical verification |
 | E3 **C** | 15-second Safety Check without touching anything | Recovery at 15 s ("Automatic timeout") | Pending physical verification |
 | E4 **C** | After E1–E3: type in Notepad, use Windows keys and the mouse | Everything behaves normally ("Normal input restoration") | Pending physical verification |
 
@@ -547,10 +556,11 @@ restoration is **Failed** and blocks stable promotion.
 
 1. Run section 9 on the target PC with the RC package listed in section 6.3,
    without rebuilding in between.
-2. Record the ten **C** rows in Safety Check > Test Results. Record every other
-   row's result in section 9 with the date. Do not record anything that was not
-   performed and observed.
-3. Promotion requires: all ten critical rows Passed for safety revision 2; no
+2. Record the critical **C** rows in Safety Check > Test Results (nine since
+   safety revision 3). Record every other row's result in section 9 with the
+   date. Do not record anything that was not performed and observed.
+3. Promotion requires: all critical rows Passed for the current safety revision
+   (nine for revision 3); no
    Failed row anywhere; every other row Passed, Hardware unavailable, Unsupported
    or Not applicable with a note.
 4. If any row fails, fix it, raise `KIDLOCK_CANDIDATE` (RC2, ...), raise
@@ -611,3 +621,58 @@ recorded in section 6 were moved to the Windows Recycle Bin at 20:40 local time
 on 2026-11-28, outside the project scripts. At the user's request they were
 restored the same day; the P0, P1 RC1 and P2 RC1 SHA256 values match section 6
 and the probe ZIP size (160 781 bytes) is unchanged.
+
+## 12. Maintenance: safety revision 3 (2026-12-14)
+
+Changes explicitly authorized by the repository owner after 1.3.0 (ADR-32,
+ADR-33). Product version stays 1.3.0; `safetyRevision` 2 → 3; protocol 4 → 5.
+
+### 12.1 What changed for acceptance
+
+- The mouse emergency gesture was removed. Ctrl+Shift+F12 held for 2 s is the
+  only physical emergency unlock.
+- The device rule now restores input when no keyboard remains (or the device
+  count is unreadable), in every mode.
+- The gate requires **9** critical items: Emergency unlock (keyboard), Automatic
+  timeout, Normal input restoration, KidLock app closed unexpectedly, Input
+  helper closed unexpectedly, KidLock app not responding, Input helper not
+  responding, Session lock, Suspend / resume. "Mouse emergency gesture
+  (retired)" stays in the list (index 23) and is never required.
+- Every record made before revision 3 (including the three P1 records in
+  `acceptance.txt`) is shown as "earlier version" and does not count. Nothing
+  was written to `acceptance.txt` by this change.
+- Ctrl+Shift+Up / Down change the KidLock volume during Child Mode; key presses
+  and clicks play synthesized instrument notes.
+
+### 12.2 Revision 3 checklist additions (prepared, not executed)
+
+Run together with section 9 (row E2 now expects nothing to happen) on an RC2
+package built from the revision 3 source (`scripts/publish.ps1`, which names it
+`KidLock-v2-1.3.0-RC2-win-x64.zip`). Promotion then follows section 10 with RC2
+in place of RC1.
+
+| # | Check | Expected | Result |
+|---|---|---|---|
+| R1 **C** | Ctrl+Shift+F12 held 2 s during busy play with sound on | Input restored at about 2 s; sound stops | Pending physical verification |
+| R2 | Both mouse buttons held 10 s during Child Mode | Nothing happens; session continues | Pending physical verification |
+| R3 | Unplug every keyboard during a Bounded session (USB keyboard; skip on a laptop with a built-in keyboard) | Input restored with reason "device change" when Windows reports no other keyboard device (some PCs expose built-in or virtual keyboards; record what happens) | Pending physical verification |
+| R4 | Sound off, Ctrl+Shift+Up in Child Mode | Pill shows the volume one step (10 %) above the saved value for about 1.5 s; a note plays; later presses and clicks play instrument notes | Pending physical verification |
+| R5 | Ctrl+Shift+Down until 0 | Pill shows "Volume: Muted"; nothing plays | Pending physical verification |
+| R6 | Hold Ctrl+Shift+Up | One step only (auto-repeat ignored) | Pending physical verification |
+| R7 | End the session; open Settings > Sound | Volume and sound switch match the last session | Pending physical verification |
+| R8 | Volume keys in the 15-second Safety Check | Ignored; no sound | Pending physical verification |
+| R9 | Rapid typing and clicking with sound on | Varied notes, never the same note twice in a row; no clipping or crackle; wheel silent | Pending physical verification |
+| R10 | Safety Check window and Test Results in EN, ZH, JA | Only the keyboard emergency is listed; gate shows "0 of 9"; texts mention only Ctrl+Shift+F12 | Pending physical verification |
+
+### 12.3 Automated verification (2026-12-14)
+
+| Check | Result |
+|---|---|
+| Debug build and tests | Build succeeded with `/W4 /WX`, zero warnings; 33/33 tests passed |
+| Release build and tests | Build succeeded with `/W4 /WX`, zero warnings; 33/33 tests passed |
+| InputProbe build | Succeeded |
+| New unit checks | Protocol 5 and reason numbering; keyboard-only `Recovery`; `ClassifyDevices` recovers without a keyboard; revision 3 and the 9-item gate; revision 2 records stale; `DiagnosticSummary` revision, gate and emergency lines; `VolumeStep`; `AdjustVolume`; `RandomInstrument`; synthesis invariants (≤400 ms, deterministic, peak 0.5, quiet edges) for all 21 sounds |
+| `architecture-safety-isolation` | Passed: InputHost, `src/common` and `src/app/ipc` include no scene, rendering or audio header; InputHost links no Direct2D or XAudio2 |
+
+No hooks were armed, no sound was played and no physical test was run for this
+change. Physical status for revision 3 is **pending** in full.

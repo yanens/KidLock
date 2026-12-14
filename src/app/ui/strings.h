@@ -13,7 +13,7 @@ enum class Text : size_t {
     PreviewHint,Previous,Next,Scene,Display,Duration,
     DisplayPrimary,DisplayAll,DisplayEntry,Landscape,Portrait,PrimaryTag,
     Minutes3,Minutes5,Minutes10,Minutes15,Unlimited,UnlimitedLocked,
-    Start,Safety,EmergencyTitle,EmergencyKeyboard,EmergencyMouse,Version,
+    Start,Safety,EmergencyTitle,EmergencyKeyboard,Version,
     GateOpen,GateClosed,Results,Open,Exit,
     General,Input,SafetyTab,Advanced,Language,Theme,CloseBehavior,System,English,Chinese,Japanese,
     Light,Dark,ExitOnClose,TrayOnClose,Intensity,Gentle,Normal,Lively,
@@ -37,6 +37,7 @@ enum class Text : size_t {
     AgeProfile,AgeBaby,AgeToddler,AgeExplorer,AgeReminder,Prompts,SoundTab,SoundEnable,Volume,Mute,TestSound,SoundNote,PointerStyle,PointerSoft,PointerStar,PointerPaw,PointerSize,SizeSmall,SizeMedium,SizeLarge,ChildTab,
     SummaryIntensity,SoundOn,SoundOff,SoundMuted,DisplaySelected,
     ColumnCheck,ColumnRequired,ColumnStatus,ColumnRecorded,RequiredMark,ChecklistRemaining,ChecklistAllDone,StatusEarlier,ChecklistGateShort,
+    VolumeHud,VolumeHudMuted,
     Count
 };
 struct TextEntry { Text key; const wchar_t* en; const wchar_t* zh; const wchar_t* ja; };
@@ -74,7 +75,6 @@ inline constexpr TextEntry textTable[]={
     {Text::Safety,L"Safety Check",L"安全检查",L"安全性チェック"},
     {Text::EmergencyTitle,L"Emergency unlock (always available, no PIN):",L"紧急解锁（始终可用，无需 PIN）：",L"緊急解除（常に使用可能・PIN 不要）："},
     {Text::EmergencyKeyboard,L"Keyboard: hold Ctrl + Shift + F12 for 2 seconds",L"键盘：按住 Ctrl + Shift + F12 两秒",L"キーボード：Ctrl + Shift + F12 を 2 秒間長押し"},
-    {Text::EmergencyMouse,L"Mouse: hold the left and right buttons together for 5 seconds",L"鼠标：同时按住左右键五秒",L"マウス：左右のボタンを同時に 5 秒間長押し"},
     {Text::Version,L"Version %s",L"版本 %s",L"バージョン %s"},
     {Text::GateOpen,L"Unlimited sessions are available: all %u critical recovery checks are recorded as passed.",L"已可使用不限时会话：%u 项关键恢复验收均已记录为通过。",L"無制限セッションを利用できます：重要な復旧確認 %u 項目がすべて合格として記録されています。"},
     {Text::GateClosed,L"Unlimited sessions are locked: %u of %u critical recovery checks are recorded as passed (Safety Check > Test Results). Timed sessions restore the desktop 5 minutes after Rest Mode begins.",L"不限时会话尚未开放：%u/%u 项关键恢复验收已记录为通过（安全检查 > 验收记录）。定时会话在进入休息模式 5 分钟后自动恢复桌面。",L"無制限セッションはまだ使えません：重要な復旧確認 %u/%u 項目が合格として記録済みです（安全性チェック > テスト結果）。時間制セッションは休憩モード開始 5 分後にデスクトップへ戻ります。"},
@@ -122,11 +122,11 @@ inline constexpr TextEntry textTable[]={
     {Text::RestMessage,L"Time for a quiet rest. A parent can end the session.",L"休息一下吧。\n家长可以结束会话。",L"少し休みましょう。\n保護者がセッションを終了できます。"},
     {Text::RestDeadline,L"The desktop returns automatically within 5 minutes.",L"桌面将在 5 分钟内自动恢复。",L"5 分以内に自動でデスクトップへ戻ります。"},
     {Text::ContinuousHint,L"Timed sessions enter Rest Mode at the end. Unlimited sessions stay active until a parent ends them.",L"定时会话结束后进入休息模式；不限时会话会持续，直到家长结束。",L"時間制セッションは終了時に休憩モードになります。無制限セッションは保護者が終了するまで続きます。"},
-    {Text::StartConfirm,L"Start Child Mode now?\n\nThe display stays on. Timed sessions enter Rest Mode; unlimited sessions stay active until you end them.\n\nCtrl + Shift + F11: parent controls.\nEmergency unlock: hold Ctrl + Shift + F12 for 2 seconds, or hold both mouse buttons for 5 seconds.\n\nRelease all keys and buttons after confirming.",L"现在开始儿童模式？\n\n运行期间屏幕保持亮起。定时会话结束后进入休息模式；不限时会话会持续，直到您结束。\n\nCtrl + Shift + F11：家长控制。\n紧急解锁：按住 Ctrl + Shift + F12 两秒，或同时按住鼠标左右键五秒。\n\n确认后请松开所有按键和鼠标按钮。",L"チャイルドモードを開始しますか？\n\n画面は点灯したままです。時間制セッションは終了時に休憩モードになり、無制限セッションは終了するまで続きます。\n\nCtrl + Shift + F11：保護者メニュー。\n緊急解除：Ctrl + Shift + F12 を 2 秒間、またはマウスの左右ボタンを 5 秒間長押し。\n\n確認後はすべてのキーとボタンを離してください。"},
-    {Text::StartConfirmBounded,L"Start a %u-minute Child Mode session now?\n\nAfter %u minutes the scene rests. Because the recovery checks are not complete yet, the desktop returns automatically %u minutes after the start.\n\nCtrl + Shift + F11: parent controls.\nEmergency unlock: hold Ctrl + Shift + F12 for 2 seconds, or hold both mouse buttons for 5 seconds.\n\nRelease all keys and buttons after confirming.",L"现在开始 %u 分钟的儿童模式？\n\n%u 分钟后场景进入休息。由于恢复验收尚未完成，桌面将在开始后 %u 分钟自动恢复。\n\nCtrl + Shift + F11：家长控制。\n紧急解锁：按住 Ctrl + Shift + F12 两秒，或同时按住鼠标左右键五秒。\n\n确认后请松开所有按键和鼠标按钮。",L"%u 分間のチャイルドモードを開始しますか？\n\n%u 分後にシーンは休憩になります。復旧確認がまだ完了していないため、開始から %u 分後に自動でデスクトップへ戻ります。\n\nCtrl + Shift + F11：保護者メニュー。\n緊急解除：Ctrl + Shift + F12 を 2 秒間、またはマウスの左右ボタンを 5 秒間長押し。\n\n確認後はすべてのキーとボタンを離してください。"},
-    {Text::SessionHint,L"Ctrl + Shift + F11: parent controls  |  Emergency: Ctrl + Shift + F12 for 2 s, or both mouse buttons for 5 s",L"Ctrl + Shift + F11：家长控制  |  紧急：Ctrl + Shift + F12 两秒，或鼠标左右键五秒",L"Ctrl + Shift + F11：保護者メニュー  |  緊急：Ctrl + Shift + F12 を 2 秒、またはマウス左右ボタンを 5 秒"},
+    {Text::StartConfirm,L"Start Child Mode now?\n\nThe display stays on. Timed sessions enter Rest Mode; unlimited sessions stay active until you end them.\n\nCtrl + Shift + F11: parent controls.\nCtrl + Shift + Up / Down: volume.\nEmergency unlock: hold Ctrl + Shift + F12 for 2 seconds.\n\nRelease all keys and buttons after confirming.",L"现在开始儿童模式？\n\n运行期间屏幕保持亮起。定时会话结束后进入休息模式；不限时会话会持续，直到您结束。\n\nCtrl + Shift + F11：家长控制。\nCtrl + Shift + 上 / 下：音量。\n紧急解锁：按住 Ctrl + Shift + F12 两秒。\n\n确认后请松开所有按键和鼠标按钮。",L"チャイルドモードを開始しますか？\n\n画面は点灯したままです。時間制セッションは終了時に休憩モードになり、無制限セッションは終了するまで続きます。\n\nCtrl + Shift + F11：保護者メニュー。\nCtrl + Shift + 上 / 下：音量。\n緊急解除：Ctrl + Shift + F12 を 2 秒間長押し。\n\n確認後はすべてのキーとボタンを離してください。"},
+    {Text::StartConfirmBounded,L"Start a %u-minute Child Mode session now?\n\nAfter %u minutes the scene rests. Because the recovery checks are not complete yet, the desktop returns automatically %u minutes after the start.\n\nCtrl + Shift + F11: parent controls.\nCtrl + Shift + Up / Down: volume.\nEmergency unlock: hold Ctrl + Shift + F12 for 2 seconds.\n\nRelease all keys and buttons after confirming.",L"现在开始 %u 分钟的儿童模式？\n\n%u 分钟后场景进入休息。由于恢复验收尚未完成，桌面将在开始后 %u 分钟自动恢复。\n\nCtrl + Shift + F11：家长控制。\nCtrl + Shift + 上 / 下：音量。\n紧急解锁：按住 Ctrl + Shift + F12 两秒。\n\n确认后请松开所有按键和鼠标按钮。",L"%u 分間のチャイルドモードを開始しますか？\n\n%u 分後にシーンは休憩になります。復旧確認がまだ完了していないため、開始から %u 分後に自動でデスクトップへ戻ります。\n\nCtrl + Shift + F11：保護者メニュー。\nCtrl + Shift + 上 / 下：音量。\n緊急解除：Ctrl + Shift + F12 を 2 秒間長押し。\n\n確認後はすべてのキーとボタンを離してください。"},
+    {Text::SessionHint,L"Ctrl + Shift + F11: parent controls  |  Ctrl + Shift + Up / Down: volume  |  Emergency: hold Ctrl + Shift + F12 for 2 s",L"Ctrl + Shift + F11：家长控制  |  Ctrl + Shift + 上 / 下：音量  |  紧急：按住 Ctrl + Shift + F12 两秒",L"Ctrl + Shift + F11：保護者メニュー  |  Ctrl + Shift + 上 / 下：音量  |  緊急：Ctrl + Shift + F12 を 2 秒長押し"},
     {Text::TestOnly,L"Safety Check: the desktop returns automatically after 15 seconds.",L"安全检查：桌面将在 15 秒后自动恢复。",L"安全性チェック：15 秒後に自動でデスクトップへ戻ります。"},
-    {Text::SecondaryCaption,L"KidLock is active. Emergency: Ctrl + Shift + F12 for 2 s, or both mouse buttons for 5 s.",L"KidLock 运行中。紧急：Ctrl + Shift + F12 两秒，或鼠标左右键五秒。",L"KidLock 実行中。緊急：Ctrl + Shift + F12 を 2 秒、またはマウス左右ボタンを 5 秒。"},
+    {Text::SecondaryCaption,L"KidLock is active. Emergency: hold Ctrl + Shift + F12 for 2 s.",L"KidLock 运行中。紧急：按住 Ctrl + Shift + F12 两秒。",L"KidLock 実行中。緊急：Ctrl + Shift + F12 を 2 秒長押し。"},
     {Text::RestartUnavailable,L"Restart is available after the recovery checks pass. Start a new session instead.",L"完成恢复验收后才能重新开始，请改为开始新会话。",L"再開は復旧確認の完了後に使えます。新しいセッションを開始してください。"},
     {Text::StatusRestored,L"Ready - normal input restored.",L"就绪 - 已恢复正常输入。",L"準備完了 - 通常の入力に戻りました。"},
     {Text::StatusHostUnavailable,L"Stopped - the input host was unavailable; input is normal.",L"已停止 - 输入主机不可用；输入正常。",L"停止しました - 入力ホストを利用できません。入力は通常どおりです。"},
@@ -138,7 +138,7 @@ inline constexpr TextEntry textTable[]={
     {Text::StatusError,L"Error - the session was cancelled and input restored.",L"错误 - 会话已取消，输入已恢复。",L"エラー - セッションを取り消し、入力を復元しました。"},
     {Text::StatusMonitorFallback,L"The selected display is unavailable; the primary display will be used.",L"所选显示屏不可用，将使用主显示屏。",L"選択したディスプレイが見つからないため、メインディスプレイを使用します。"},
     {Text::StatusStartFailed,L"KidLock could not start. No session has been activated.",L"KidLock 无法启动。未开启任何会话。",L"KidLock を起動できませんでした。セッションは開始されていません。"},
-    {Text::SafetyConfirm,L"Run the 15-second supervised Safety Check?\n\nAll displays are covered and keyboard and mouse input feed the scene. The real pointer stays still; a virtual pointer moves.\n\nTry the emergency unlock: hold Ctrl + Shift + F12 for 2 seconds, or hold both mouse buttons for 5 seconds. Otherwise the desktop returns after 15 seconds.\n\nRelease all keys and buttons after confirming.",L"运行 15 秒的受监督安全检查？\n\n所有显示屏将被覆盖，键盘和鼠标输入只作用于场景。真实指针保持不动，由虚拟指针移动。\n\n请尝试紧急解锁：按住 Ctrl + Shift + F12 两秒，或同时按住鼠标左右键五秒。否则 15 秒后自动恢复桌面。\n\n确认后请松开所有按键和鼠标按钮。",L"15 秒間の監督下での安全性チェックを実行しますか？\n\nすべてのディスプレイが覆われ、キーボードとマウスの入力はシーンにだけ届きます。実際のポインターは動かず、仮想ポインターが動きます。\n\n緊急解除を試してください：Ctrl + Shift + F12 を 2 秒間、またはマウスの左右ボタンを 5 秒間長押し。それ以外は 15 秒後に戻ります。\n\n確認後はすべてのキーとボタンを離してください。"},
+    {Text::SafetyConfirm,L"Run the 15-second supervised Safety Check?\n\nAll displays are covered and keyboard and mouse input feed the scene. The real pointer stays still; a virtual pointer moves.\n\nTry the emergency unlock: hold Ctrl + Shift + F12 for 2 seconds. Otherwise the desktop returns after 15 seconds.\n\nRelease all keys and buttons after confirming.",L"运行 15 秒的受监督安全检查？\n\n所有显示屏将被覆盖，键盘和鼠标输入只作用于场景。真实指针保持不动，由虚拟指针移动。\n\n请尝试紧急解锁：按住 Ctrl + Shift + F12 两秒。否则 15 秒后自动恢复桌面。\n\n确认后请松开所有按键和鼠标按钮。",L"15 秒間の監督下での安全性チェックを実行しますか？\n\nすべてのディスプレイが覆われ、キーボードとマウスの入力はシーンにだけ届きます。実際のポインターは動かず、仮想ポインターが動きます。\n\n緊急解除を試してください：Ctrl + Shift + F12 を 2 秒間長押し。それ以外は 15 秒後に戻ります。\n\n確認後はすべてのキーとボタンを離してください。"},
     {Text::SafetyTitle,L"KidLock Safety Check",L"KidLock 安全检查",L"KidLock 安全性チェック"},
     {Text::SafetyIntro,L"These checks describe this computer's readiness. They are not a certification; physical results are only what you record.",L"以下信息描述本机的准备情况，并非认证；物理验收结果仅以您的记录为准。",L"以下はこのコンピューターの準備状況です。認証ではありません。実機での結果はあなたの記録だけが根拠です。"},
     {Text::SafetyVersion,L"Version",L"版本",L"バージョン"},
@@ -229,6 +229,8 @@ inline constexpr TextEntry textTable[]={
     {Text::ChecklistAllDone,L"All critical checks are recorded as passed for this version.",L"本版本的全部关键验收均已记录为通过。",L"このバージョンの重要な確認はすべて合格として記録されています。"},
     {Text::StatusEarlier,L"%s (earlier version, repeat)",L"%s（旧版本记录，请重新测试）",L"%s（以前のバージョン・再実施）"},
     {Text::ChecklistGateShort,L"Unlimited sessions: %u of %u critical checks are recorded as passed for this version.",L"不限时会话：本版本 %u/%u 项关键验收已记录为通过。",L"無制限セッション：このバージョンで重要な確認 %u/%u 項目が合格として記録済みです。"},
+    {Text::VolumeHud,L"Volume: %u%%",L"音量：%u%%",L"音量：%u%%"},
+    {Text::VolumeHudMuted,L"Volume: Muted",L"音量：已静音",L"音量：ミュート"},
 };
 constexpr bool TextTableOrdered() noexcept {
     for (size_t i=0;i<std::size(textTable);++i)
@@ -291,7 +293,7 @@ inline const wchar_t* AcceptanceName(size_t item,Language language) noexcept {
         {L"Display disconnection",L"显示屏断开",L"ディスプレイの切断"},
         {L"Absolute pointing device",L"绝对定位设备",L"絶対座標ポインティングデバイス"},
         {L"Additional buttons / horizontal wheel",L"附加按键 / 水平滚轮",L"追加ボタン / 横スクロール"},
-        {L"Mouse emergency gesture",L"鼠标紧急手势",L"マウスの緊急操作"},
+        {L"Mouse emergency gesture (retired)",L"鼠标紧急手势（已停用）",L"マウスの緊急操作（廃止）"},
     };
     if (item>=24) return L"";
     const auto resolved=ResolveLanguage(language);

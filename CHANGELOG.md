@@ -137,6 +137,35 @@
   and Debug pass 31/31 unarmed. The P2 physical regression checklist (Groups
   A-F) is prepared and has not been performed.
 
+## Maintenance — safety revision 3 — 2026-12-14
+Maintenance changes explicitly authorized by the repository owner. Product
+version stays 1.3.0; the release candidate label is now RC2 (`KIDLOCK_CANDIDATE`),
+so builds from this source show "1.3.0 (P3 RC2)" and are never confused with the
+RC1 package; safety revision 2 → 3; protocol 4 → 5 (ADR-32, ADR-33). No RC2
+package has been built yet.
+- Removed the mouse emergency gesture (left + right buttons held 5 s). Hold
+  Ctrl+Shift+F12 for 2 s is the only physical emergency unlock. InputHost no
+  longer tracks mouse buttons for recovery; reason 11 is reserved and shown as
+  "legacy mouse emergency" in old logs.
+- Device rule: input is restored when the device inventory is unreadable or no
+  keyboard remains, in every mode.
+- Acceptance gate: 9 critical items (the retired mouse gesture item stays
+  listed but is never required). Records from revision 2 and earlier show as
+  "earlier version" and must be repeated.
+- Ctrl+Shift+Up / Down change KidLock's volume in 10 % steps (0–100) during Child
+  Mode, with a short on-screen "Volume" pill; a raise turns sound on and unmutes.
+  The new value is saved when the session ends. The Safety Check ignores the
+  keys; the preview window changes only its own volume.
+- Key presses and clicks play one random note from 16 synthesized instruments
+  (piano, guitar, drums, xylophone, music box), never the same note twice in a
+  row. Scene cues are no longer played; the wheel is silent. No audio files.
+- Updated English, Chinese and Japanese texts for the keyboard-only emergency
+  and the volume keys.
+- Tests: Debug and Release 33/33 unarmed; new checks for protocol 5, the device
+  rule, revision 3 and the 9-item gate, stale revision-2 records, volume steps,
+  the instrument picker and synthesis invariants for all 21 sounds. Physical
+  verification of revision 3 is pending.
+
 ## 1.3.0 release closure — 2026-11-28
 - P3 closed. The user reported final supervised acceptance complete (overall
   confirmation, recorded in docs/ACCEPTANCE.md section 11). The ten critical

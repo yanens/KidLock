@@ -54,7 +54,8 @@ directions are listed separately at the end.
   versioned packets, bounded queues, one coalesced pointer slot.
 - **Alternatives**: Shared memory, window messages, COM, sockets.
 - **Rationale**: Built-in access control, peer PID APIs, no serialization library.
-- **Consequences**: Strict version lock between app and host (protocol v4 since P1 RC1).
+- **Consequences**: Strict version lock between app and host (protocol v4 since P1 RC1,
+  v5 since the mouse emergency removal, ADR-32).
 - **Status**: Implemented.
 
 ## ADR-06 Raw Input only for movement
@@ -128,9 +129,10 @@ directions are listed separately at the end.
   were not physically verified for the current build.
 - **Decision**: Add the Bounded policy: the host deadline is the play duration
   plus a 5-minute rest allowance, and Restart is disabled. Unlimited sessions,
-  Restart and the Continuous policy are unlocked only when all 10 critical
-  checklist items are recorded as Passed under the current `safetyRevision` (2).
-  Bumping the revision re-locks them.
+  Restart and the Continuous policy are unlocked only when all critical
+  checklist items are recorded as Passed under the current `safetyRevision`
+  (10 items at revision 2; 9 items at revision 3, ADR-32). Bumping the revision
+  re-locks them.
 - **Alternatives**: Leave Continuous enabled with warnings; a fixed short cap.
 - **Rationale**: A timed fail-open bound in the independent host does not depend
   on the UI, renderer or keyboard; the gate cannot open by itself.
@@ -149,7 +151,7 @@ directions are listed separately at the end.
 - **Rationale**: A two-button 5-second hold is unlikely for a young child and
   independent of the scene.
 - **Consequences**: Touchpads without separate buttons may not produce it.
-- **Status**: Implemented; unit-tested decision logic; physical verification pending.
+- **Status**: Superseded by ADR-32 (removed in safety revision 3).
 
 ## ADR-16 Classified system events
 - **Context**: Any power or device notification ended Child Mode (finding M1).
@@ -318,6 +320,58 @@ directions are listed separately at the end.
   `scripts/publish.ps1`; packages are kept locally and can be attached to a
   release separately.
 - **Status**: Implemented; verified by a clean build from a source-only copy.
+
+## ADR-32 Remove the mouse emergency gesture (safety revision 3, protocol 5)
+- **Context**: Maintenance after 1.3.0. The repository owner explicitly
+  authorized this change. Holding both mouse buttons happened by accident during
+  normal play, the gesture needed a mouse with two separate physical buttons,
+  and it doubled the emergency surface that must be verified physically.
+- **Decision**: Ctrl+Shift+F12 held for 2 s is the only physical emergency
+  unlock. InputHost no longer tracks mouse buttons for recovery
+  (`PhysicalButtons`, `timing::mouseEmergencyHoldMs`, `Reason::EmergencyMouse`
+  and the `mouse_emergency_*` counters are removed). `Reason` value 11 is
+  reserved and `DeviceChange` stays 12, so old logs still decode ("legacy mouse
+  emergency"). The device rule recovers when the inventory is unreadable or no
+  keyboard remains, in every mode. `protocolVersion` 4 → 5; `safetyRevision`
+  2 → 3; the gate needs 9 critical items (8, 9, 10, 12, 13, 14, 15, 18, 19).
+  Item 23 keeps its index as "Mouse emergency gesture (retired)" and is never
+  required.
+- **Alternatives**: Lengthen the hold time (still accidental and still
+  hardware-dependent); keep it optional in settings (a setting must never weaken
+  or vary the emergency path).
+- **Rationale**: One emergency method that is hard to trigger by accident and
+  independent of the pointing device is simpler to explain and to verify.
+- **Consequences**: Every earlier in-app record (revision 2 and older) shows as
+  "earlier version" and no longer counts; the parent repeats the 9 critical
+  checks. A parent without a keyboard relies on the safety deadline (Supervised,
+  Bounded) or the parent menu. An app and host from different builds never pair.
+- **Status**: Implemented; unit-tested logic; physical verification pending.
+  The candidate label moved to RC2 so these builds are never mistaken for RC1.
+
+## ADR-33 Volume keys and synthesized instrument notes (KidLock.exe only)
+- **Context**: Maintenance request authorized by the repository owner: change
+  the volume without leaving Child Mode, and give key presses and clicks a
+  musical response.
+- **Decision**: Ctrl+Shift+Up / Down change KidLock's own gain in 10 % steps
+  (0–100). A raise enables sound, clears mute and lifts 0 to 10 %; a lowering
+  never enables sound. The keys are handled on the overlay display thread
+  (`input_mapping::VolumeStep`) and never reach a scene; a "Volume: N%" pill shows
+  for 1.5 s; the final value is saved to settings when a Child Mode session
+  ends. The supervised Safety Check ignores them and stays silent; the preview
+  window changes only its own volume. Each accepted key press or click plays one
+  of 16 instrument notes (piano, guitar, drums, xylophone, music box) chosen by a
+  deterministic LCG that never repeats the previous note; scene cues are no
+  longer played and the wheel is silent. Notes are synthesized at run time
+  (harmonics, Karplus-Strong plucks, pitch-swept drums), at most 400 ms,
+  normalized to the 0.5 peak.
+- **Alternatives**: Recorded instrument samples (asset files and licensing);
+  system volume control (changes other applications).
+- **Rationale**: Everything stays inside the existing bounded audio engine
+  (4 voices, 8-entry queue, per-sound rate limits, worst case 0.5 peak). No
+  assets, no new dependency, and nothing in InputHost, `src/common` or the IPC
+  layer changes for audio (`architecture-safety-isolation`).
+- **Status**: Implemented; unit-tested logic and synthesis invariants; audible
+  playback not verified automatically.
 
 ## Proposed, not decided or implemented
 - Moving generic helpers (`Handle`, `Queue`, `CoalesceMove`) into `src/common`.

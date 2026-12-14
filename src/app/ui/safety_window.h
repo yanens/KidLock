@@ -18,8 +18,8 @@ struct SafetyFacts {
     bool hostPresent=false,hostVersionMatches=false;
     unsigned monitors=0;
     bool desktop=false;
-    ManualStatus keyboard=ManualStatus::Pending,mouse=ManualStatus::Pending;
-    bool keyboardCurrent=false,mouseCurrent=false;
+    ManualStatus keyboard=ManualStatus::Pending;
+    bool keyboardCurrent=false;
     GateStatus gate;
 };
 inline SafetyFacts CollectSafetyFacts() {
@@ -36,7 +36,6 @@ inline SafetyFacts CollectSafetyFacts() {
     ManualResults results;
     try { results=LoadResults(DataDirectory()); } catch (...) { results=ManualResults{}; }
     facts.keyboard=results.at(8).status; facts.keyboardCurrent=results.Current(8);
-    facts.mouse=results.at(23).status; facts.mouseCurrent=results.Current(23);
     facts.gate=results.Gate();
     return facts;
 }
@@ -70,7 +69,6 @@ class SafetyWindow final {
         row(Text::SafetyCoverage,std::wstring(coverage)+(facts_.desktop?L"":std::wstring(L"; ")+Tr(Text::SafetyDesktopNo,language_)));
         text+=L"\n\n"+std::wstring(Tr(Text::EmergencyTitle,language_));
         text+=L"\n"+std::wstring(Tr(Text::EmergencyKeyboard,language_))+L" - "+Physical(facts_.keyboard,facts_.keyboardCurrent);
-        text+=L"\n"+std::wstring(Tr(Text::EmergencyMouse,language_))+L" - "+Physical(facts_.mouse,facts_.mouseCurrent);
         row(Text::SafetyGate,GateText(facts_.gate,language_));
         return text;
     }

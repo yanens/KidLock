@@ -5,7 +5,7 @@ cmake_minimum_required(VERSION 3.24)
 # documented supervised acceptance (docs/ACCEPTANCE.md section 10).
 project(KidLock VERSION 1.3.0 LANGUAGES CXX RC)
 set(KIDLOCK_MILESTONE "P3" CACHE STRING "Release milestone label")
-set(KIDLOCK_CANDIDATE "RC1" CACHE STRING "Release candidate label (empty for a stable release)")
+set(KIDLOCK_CANDIDATE "RC2" CACHE STRING "Release candidate label (empty for a stable release)")
 if(KIDLOCK_CANDIDATE)
   set(KIDLOCK_PACKAGE "KidLock-v2-${PROJECT_VERSION}-${KIDLOCK_CANDIDATE}-win-x64.zip")
   set(KIDLOCK_DISPLAY "${PROJECT_VERSION} (${KIDLOCK_MILESTONE} ${KIDLOCK_CANDIDATE})")

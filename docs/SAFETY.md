@@ -6,7 +6,9 @@
 > user reported the final supervised acceptance of 1.3.0 complete; the per-item
 > critical records and the stable promotion are still pending (see
 > [ACCEPTANCE.md](ACCEPTANCE.md) section 11). KidLock is never cleared for
-> unattended use. Safety revision remains 2 in P3 (ADR-25).
+> unattended use. Safety revision 3 (maintenance change, ADR-32): the mouse
+> emergency gesture was removed; Ctrl+Shift+F12 held for 2 s is the only
+> physical emergency unlock.
 
 ## 1. Objectives
 
@@ -26,9 +28,10 @@
   reconnection or restart.
 - `Prepare` (hooks installed but forwarding) and `Arm` (suppression enabled) are
   separate steps, each validated. Preparation is limited to 3 s.
-- Both emergency methods (keyboard chord and mouse gesture) cannot be disabled
-  by settings, the parent menu, the PIN or visual effect switches, and run
-  entirely inside InputHost.
+- The emergency chord (Ctrl+Shift+F12 held for 2 s, the only physical emergency
+  method since safety revision 3) cannot be disabled by settings, the parent
+  menu, the PIN, the volume keys or visual effect switches, and runs entirely
+  inside InputHost.
 - Suppression is a single atomic gate (`Host::active`) that the watchdog can
   clear without the hook thread's cooperation; callbacks also check the deadline.
 - InputHost runs in a kill-on-close job object owned by the parent; it is
@@ -40,7 +43,7 @@
   logged.
 - Animation, scene models, rendering and audio are not emergency dependencies.
   They run only in KidLock.exe (audio and rendering on the overlay display
-  thread); the emergency chord, mouse gesture, Safety Check deadline and bounded
+  thread); the emergency chord, Safety Check deadline and bounded
   session deadline run in InputHost and do not wait for them. The CTest
   `architecture-safety-isolation` fails if InputHost, `src/common` or the IPC
   layer include scenes, rendering or audio, or if the InputHost binary
@@ -74,7 +77,7 @@ recovers (section 8).
 4. `DefaultDesktop()` is checked again; InputHost is launched suspended, added to
    the job, resumed, and identities are validated.
 5. `Prepare` installs hooks in forwarding mode; failure of either hook rolls back.
-   The physical mouse-button state is reset.
+   The physical emergency-chord state is reset.
 6. After ≥300 ms the parent sends `Arm`; the host validates the session policy
    and duration, samples held input, registers Raw Input and only then sets
    `active`.
@@ -99,11 +102,13 @@ Three separate durations are kept apart on purpose:
 - **Watchdog timeouts** (heartbeat, IPC, readiness): failure detection, section 7.
 
 **Recovery gate.** Continuous sessions, unlimited duration and Restart are
-available only when every one of the 10 *critical* manual acceptance items
-(keyboard emergency, mouse emergency, automatic timeout, normal restoration,
-parent termination, InputHost termination, parent unresponsive, InputHost
-unresponsive, session lock, suspend/resume) is recorded as **Passed** for the
-current safety revision (`safetyRevision = 2`). Results are the parent's own
+available only when every one of the 9 *critical* manual acceptance items
+(keyboard emergency, automatic timeout, normal restoration, parent termination,
+InputHost termination, parent unresponsive, InputHost unresponsive, session
+lock, suspend/resume) is recorded as **Passed** for the current safety revision
+(`safetyRevision = 3`). The retired "Mouse emergency gesture" item stays in the
+persistent list (index 23) so stored files keep their layout, but it is never
+required. Results are the parent's own
 observations recorded with explicit confirmation; nothing is marked passed
 automatically. Any safety-relevant change raises the revision, so older records
 are shown as stale and stop counting. A missing or unreadable results file
@@ -133,13 +138,30 @@ diagnostic summary is built on demand and copied only to the clipboard; DLL
 imports resolve from System32 only (ADR-27). No open safety defect was found;
 physical acceptance remains pending.
 
+**Safety revision 3 (maintenance, ADR-32).** The repository owner explicitly
+authorized removing the mouse emergency gesture (physical left and right buttons
+held for 5 s). Reasons: it was easy to trigger by accident during normal play,
+needed a mouse with two separate physical buttons, and doubled the emergency
+surface that has to be verified. Changes:
+
+- InputHost no longer tracks mouse buttons for recovery; `PhysicalButtons`,
+  `timing::mouseEmergencyHoldMs` and `Reason::EmergencyMouse` were removed. The
+  protocol version is 5, so an app and host from different builds never pair.
+  Reason value 11 is reserved and never sent again; `DeviceChange` stays 12.
+- Device rule: the session recovers when the device inventory is unreadable or
+  **no keyboard** remains, whatever the mode. A remaining mouse is no longer an
+  emergency path.
+- Gate: 9 critical items. Records from revision 2 and earlier are shown as
+  "earlier version" and never count; the parent must repeat the checks.
+- Ctrl+Shift+Up / Down (volume, ADR-33) are handled in KidLock.exe after the
+  suppression decision and never reach InputHost logic; they cannot end a session.
+
 ## 6. Exits
 
 | Exit | Who | How | Policy |
 |---|---|---|---|
 | Parent menu → End Child Mode | Parent | Ctrl+Shift+F11, then Enter or virtual-pointer click; PIN if enabled | All Child Mode sessions |
 | Emergency unlock (keyboard) | Anyone with the keyboard | Hold physical Ctrl+Shift+F12 for 2 s | Always |
-| Emergency unlock (mouse) | Anyone with the mouse | Hold physical left + right buttons for 5 s | Always |
 | Safety deadline | Automatic | Host deadline, parent backstop +500 ms | Supervised, Bounded |
 | Failure recovery | Automatic | See sections 7 and 8 | Always |
 
@@ -147,20 +169,16 @@ physical acceptance remains pending.
 time; releasing any chord key cancels; injected or zero-scan events cannot
 establish the chord.
 
-**Mouse gesture**: tracked in the low-level mouse hook from physical button
-transitions only (`LLMHF_INJECTED` and `LLMHF_LOWER_IL_INJECTED` events are
-ignored). The 5 s hold is measured with the monotonic clock from the moment both
-buttons are down; releasing either button cancels. Device removal (Raw Input
-`GIDC_REMOVAL`) and every `Prepare` reset the state, so a stale "down" can never
-complete the gesture. While a gesture is in progress the buttons are still
-suppressed, so the scene and desktop see nothing.
+There is no mouse emergency gesture (removed in safety revision 3). Mouse
+buttons never end a session; a parent who cannot reach the keyboard waits for
+the safety deadline (Supervised and Bounded) or uses the parent menu.
 
-After either emergency method KidLock does not inject key-up or button-up
-events — release them physically — and never re-arms.
+After the emergency chord KidLock does not inject key-up events — release the
+keys physically — and never re-arms.
 
 **PIN**: optional, 4–8 digits, off by default. It guards only Restart and End in
 the parent menu. Suppression stays armed while it is typed; it is never a reason
-to release input. Both emergency methods bypass it. Storage: PBKDF2-HMAC-SHA256
+to release input. The emergency chord bypasses it. Storage: PBKDF2-HMAC-SHA256
 (CNG, 120 000 iterations, 16-byte random salt), the record additionally
 protected with DPAPI for the current user, compared in constant time. Wrong
 attempts are throttled (three free, then 5 s doubling to 60 s), never locked out
@@ -200,7 +218,6 @@ The constants live in `protocol.h` (`namespace timing`).
 | Safety Check duration | Host / parent | 15000 / 15500 ms | `Deadline` / Stop |
 | Bounded session | Host / parent | duration + 300 s / +500 ms | `Deadline` / Stop |
 | Keyboard emergency | Host | 2000 ms hold | `Emergency` |
-| Mouse emergency | Host | 5000 ms hold | `EmergencyMouse` |
 | Recovery to host exit | Host | ≤300 ms after recovery | Process exits |
 
 The watchdog polls every 5 ms. Scheduling delays can stretch these values; they
@@ -225,10 +242,10 @@ Classification is centralised in `application/system_events.h` and unit-tested.
 | Changed monitor set, moved/hidden overlay, lost foreground | Overlays fail → recover |
 
 InputHost registers keyboard and mouse Raw Input with `RIDEV_DEVNOTIFY`. On a
-device removal it resets the physical emergency state; it then counts
-keyboards and mice and recovers if neither emergency path has a device left
-(or if the count is unavailable). A device arrival is counted the same way but
-otherwise leaves the session and gesture state unchanged.
+device removal it resets the physical emergency-chord state; it then counts
+devices and recovers if no keyboard is left to perform the emergency chord (or
+if the count is unavailable), in every mode. A device arrival is counted the
+same way but otherwise leaves the session unchanged.
 
 Secure screen savers are not blocked; a non-secure `SC_SCREENSAVE` is ignored
 only on an active normal overlay. The scoped `SetThreadExecutionState` request is
@@ -273,14 +290,14 @@ objects are `ComPtr`.
   but do not prevent this.
 - **Manual records** in the checklist are user self-reports, not certification.
 - **PIN**: protects only against a child choosing End/Restart. Anyone at the
-  unlocked desktop can reset it, and both emergency methods bypass it by design.
+  unlocked desktop can reset it, and the emergency chord bypasses it by design.
 
 ## 12. Diagnostics
 
 Diagnostics are centralised in `common/utilities/log.h` (`AppendBoundedLog`):
 files rotate at 64 KiB keeping one previous file. After suppression is cleared,
-InputHost appends session counters (including mouse-gesture starts/releases and
-device arrivals/removals) to `diagnostics\input-host.log`; the app writes
+InputHost appends session counters (including emergency-chord holds and
+releases and device arrivals/removals) to `diagnostics\input-host.log`; the app writes
 `app.log` at shutdown (English state notes only) and one `timings.csv` row per
 armed session. Logs contain no typed text, key sequences, pointer positions,
 device identities or PIN data, and there is no telemetry. P2 adds per-session

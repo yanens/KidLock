@@ -55,7 +55,6 @@ inline std::wstring GateDetail(const ManualResults& results,Language language) {
     return text;
 }
 inline std::wstring EmergencyText(Language language) {
-    return std::wstring(Tr(Text::EmergencyTitle,language))+L"\n"+Tr(Text::EmergencyKeyboard,language)+L"\n"+
-        Tr(Text::EmergencyMouse,language);
+    return std::wstring(Tr(Text::EmergencyTitle,language))+L"\n"+Tr(Text::EmergencyKeyboard,language);
 }
 }

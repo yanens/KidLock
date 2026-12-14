@@ -6,8 +6,8 @@
 
 namespace kidlock {
 // IPC protocol version. Independent of the product version in kidlock_version.h.
-// v4: Bounded policy, mouse emergency gesture and device-change recovery reasons.
-constexpr uint32_t protocolVersion = 4;
+// v5: keyboard-only emergency (the mouse emergency gesture and its reason were removed).
+constexpr uint32_t protocolVersion = 5;
 using Session = std::array<unsigned char, 16>;
 enum class Kind : uint32_t {
     Hello = 1, Ready, Prepare, Prepared, Arm, Armed, Disarm, Disarmed,
@@ -29,7 +29,6 @@ inline constexpr uint32_t restAllowanceMs = 5 * 60 * 1000;  // Rest Mode time be
 inline constexpr uint32_t boundedMinimumMs = 60 * 1000, boundedMaximumMs = 30 * 60 * 1000;
 inline constexpr uint32_t parentBackstopMarginMs = 500;
 inline constexpr uint32_t keyboardEmergencyHoldMs = 2000;  // Ctrl + Shift + F12
-inline constexpr uint32_t mouseEmergencyHoldMs = 5000;     // left + right buttons
 }
 // Supervised: Safety Check, 1..30 s. Bounded: timed Child Mode while the physical
 // acceptance gate is incomplete. Continuous: no host deadline (gate passed only).
@@ -62,11 +61,11 @@ inline bool HasKeyboard(uint32_t mode) noexcept { return (mode&static_cast<uint3
 inline bool HasMouse(uint32_t mode) noexcept { return (mode&static_cast<uint32_t>(Mode::Mouse))!=0; }
 enum class Reason : uint32_t {
     None, Requested, Deadline, Emergency, ParentLost, HeartbeatLost,
-    IpcLost, Protocol, HookFailure, HeldInput, Shutdown, EmergencyMouse, DeviceChange
+    IpcLost, Protocol, HookFailure, HeldInput, Shutdown,
+    // 11 was the removed mouse emergency gesture; it is never sent again.
+    DeviceChange = 12
 };
-inline bool IsEmergency(Reason reason) noexcept {
-    return reason==Reason::Emergency || reason==Reason::EmergencyMouse;
-}
+inline bool IsEmergency(Reason reason) noexcept { return reason==Reason::Emergency; }
 // Reasons that end a session the way the parent or the safety design intended.
 inline bool IsExpectedEnd(Reason reason) noexcept {
     return reason==Reason::Requested || reason==Reason::Deadline || IsEmergency(reason);

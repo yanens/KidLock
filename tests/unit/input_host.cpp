@@ -87,31 +87,14 @@ int main() {
     relative.x=2000000; CoalesceMove(target,pending,relative); check(target.x==1000000);
     relative.coordinateMode=0; relative.x=-1920; relative.y=500;
     CoalesceMove(target,pending,relative); check(target.x==-1920 && target.y==500);
-    // Mouse emergency gesture: physical left + right held 5 s, release cancels, injected ignored.
-    PhysicalButtons buttons;
-    check(buttons.Update(WM_LBUTTONDOWN,0));
-    check(buttons.HoldDeadline(1000)==0);
-    check(buttons.Update(WM_RBUTTONDOWN,0));
-    check(buttons.HoldDeadline(1000)==6000);
-    check(buttons.HoldDeadline(3000)==6000); // monotonic start is kept while held
-    check(!buttons.Emergency(5999) && buttons.Emergency(6000));
-    buttons.Update(WM_RBUTTONUP,0);
-    check(buttons.HoldDeadline(6100)==0 && !buttons.Emergency(20000));
-    buttons.Update(WM_RBUTTONDOWN,0);
-    check(buttons.HoldDeadline(7000)==12000); // re-press restarts the full hold
-    buttons.Update(WM_LBUTTONUP,0);
-    check(!buttons.Both());
-    buttons.Reset();
-    check(!buttons.Update(WM_LBUTTONDOWN,LLMHF_INJECTED));
-    check(!buttons.Update(WM_RBUTTONDOWN,LLMHF_LOWER_IL_INJECTED));
-    check(!buttons.Both() && buttons.HoldDeadline(1)==0);
-    check(!buttons.Update(WM_MBUTTONDOWN,0) && !buttons.Update(WM_MOUSEMOVE,0));
-    buttons.Update(WM_LBUTTONDOWN,0); buttons.Update(WM_RBUTTONDOWN,0); buttons.Reset();
-    check(!buttons.Both()); // device removal resets stale state
-    check(Recovery(1000,3000,1000,true,false,true)==Reason::EmergencyMouse);
-    check(Recovery(1000,3000,1000,true,true,true)==Reason::Emergency);
-    check(Recovery(1000,3000,1000,false,false,true)==Reason::ParentLost);
-    check(IsEmergency(Reason::EmergencyMouse) && IsExpectedEnd(Reason::EmergencyMouse));
+    // Keyboard-only emergency (protocol 5): the mouse gesture and its reason were removed.
+    static_assert(protocolVersion==5);
+    static_assert(static_cast<uint32_t>(Reason::Shutdown)==10 && static_cast<uint32_t>(Reason::DeviceChange)==12);
+    check(Recovery(1000,3000,1000,true,false)==Reason::None);
+    check(Recovery(1000,3000,1000,true,true)==Reason::Emergency);
+    check(Recovery(1000,3000,1000,false,true)==Reason::ParentLost);
+    check(IsEmergency(Reason::Emergency) && IsExpectedEnd(Reason::Emergency));
+    check(!IsEmergency(static_cast<Reason>(11)) && !IsExpectedEnd(static_cast<Reason>(11)));
     check(!IsExpectedEnd(Reason::DeviceChange) && !IsExpectedEnd(Reason::HeartbeatLost));
     // Default-deny keyboard decisions, including both Windows logo keys.
     HookState armed{true,static_cast<uint32_t>(Mode::Combined),false,100,200};
@@ -149,8 +132,7 @@ int main() {
     check(ArmDurationMs(SessionPolicy::Bounded,480000)==480000);
     check(ArmDurationMs(SessionPolicy::Continuous,480000)==0);
     check(SafetyDeadline(1000,SessionPolicy::Bounded,480000)==481000);
-    check(timing::heartbeatTimeoutMs<timing::supervisedDurationMs && timing::mouseEmergencyHoldMs==5000 &&
-        timing::keyboardEmergencyHoldMs==2000);
+    check(timing::heartbeatTimeoutMs<timing::supervisedDurationMs && timing::keyboardEmergencyHoldMs==2000);
     // Absolute pointer mapping: negative virtual-desktop origin, portrait and clamping.
     const RECT desktop{-1920,-360,2560,1440};
     auto point=MapAbsolute(0,0,desktop); check(point.x==-1920 && point.y==-360);
@@ -162,8 +144,9 @@ int main() {
     const auto combined=static_cast<uint32_t>(Mode::Combined),keyboardOnly=static_cast<uint32_t>(Mode::Keyboard);
     check(ClassifyDevices({1,1,true},false,combined)==DeviceAction::Continue);
     check(ClassifyDevices({1,1,true},true,combined)==DeviceAction::ResetState);
-    check(ClassifyDevices({0,1,true},true,combined)==DeviceAction::ResetState); // mouse gesture remains
-    check(ClassifyDevices({0,1,true},true,keyboardOnly)==DeviceAction::Recover); // no emergency path left
+    check(ClassifyDevices({0,1,true},true,combined)==DeviceAction::Recover); // no keyboard: no emergency path
+    check(ClassifyDevices({0,1,true},false,combined)==DeviceAction::Recover);
+    check(ClassifyDevices({0,1,true},true,keyboardOnly)==DeviceAction::Recover);
     check(ClassifyDevices({1,0,true},true,combined)==DeviceAction::ResetState);
     check(ClassifyDevices({0,0,true},false,combined)==DeviceAction::Recover);
     check(ClassifyDevices({2,2,false},false,combined)==DeviceAction::Recover); // inventory unreadable

@@ -128,17 +128,21 @@ int main() {
     }
     // P3 diagnostic summary: technical states only, never the PIN or input.
     {
-        check(LastSessionEnd("pid,mode,reason\n12,3,3,1,2,3,4,5,6\n13,3,11,1,2,3,4,5,6\n")==L"mouse emergency");
+        check(LastSessionEnd("pid,mode,reason\n12,3,3,1,2,3,4,5,6\n13,3,11,1,2,3,4,5,6\n")==L"legacy mouse emergency");
+        check(LastSessionEnd("pid,mode,reason\n13,3,12,1,2,3,4,5,6\n")==L"device change");
         check(LastSessionEnd("")==L"no armed session recorded" && LastSessionEnd("1,3,x9\n")==L"unknown");
         check(BuildIdentifier("Product: KidLock\r\nBuild identifier: abc123\r\n")==L"abc123");
         check(BuildIdentifier("Build identifier: ../../evil\n")==L"unknown" && BuildIdentifier("")==L"development build (no BUILD_INFO.txt)");
         check(std::wstring(ReasonName(99))==L"unknown" && std::wstring(ReasonName(3))==L"keyboard emergency");
+        check(std::wstring(ReasonName(11))==L"legacy mouse emergency" && std::wstring(ReasonName(12))==L"device change");
         Settings secret; secret.pinEnabled=true;
         DiagnosticInfo info; info.version=L"1.3.0"; info.classification=L"rc"; info.buildId=L"abc"; info.windows=L"build 1";
         info.lastEnd=L"none"; info.monitors=2;
         const auto text=DiagnosticSummary(info,secret,GateStatus{});
-        check(text.find(L"Safety revision: 2")!=std::wstring::npos && text.find(L"PIN enabled: yes")!=std::wstring::npos &&
-            text.find(L"0 of 10")!=std::wstring::npos && text.size()<2048);
+        check(text.find(L"Safety revision: 3")!=std::wstring::npos && text.find(L"PIN enabled: yes")!=std::wstring::npos &&
+            text.find(L"0 of 9")!=std::wstring::npos && text.size()<2048);
+        check(text.find(L"Emergency: Ctrl+Shift+F12 held 2 s\r\n")!=std::wstring::npos &&
+            text.find(L"mouse buttons")==std::wstring::npos);
     }
     if (failures) std::cerr<<failures<<" foundation behavior checks failed\n";
     return failures?1:0;

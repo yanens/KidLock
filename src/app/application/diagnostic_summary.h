@@ -13,7 +13,7 @@ namespace kidlock {
 inline const wchar_t* ReasonName(uint32_t reason) noexcept {
     static constexpr const wchar_t* names[]={L"none",L"parent request",L"safety deadline",
         L"keyboard emergency",L"parent process lost",L"heartbeat lost",L"IPC lost",L"protocol error",
-        L"hook failure",L"held input at start",L"shutdown",L"mouse emergency",L"device change"};
+        L"hook failure",L"held input at start",L"shutdown",L"legacy mouse emergency",L"device change"};
     return reason<std::size(names)?names[reason]:L"unknown";
 }
 // Last session end from the bounded timings.csv text (reason is the third column).
@@ -66,7 +66,7 @@ inline std::wstring DiagnosticSummary(const DiagnosticInfo& info,const Settings&
        <<L"PIN enabled: "<<(settings.pinEnabled?L"yes":L"no")<<L"\r\n";
     out.setf(std::ios::fixed); out.precision(1);
     out<<L"App working set: "<<info.workingSetMiB<<L" MiB\r\n"
-       <<L"Emergency: Ctrl+Shift+F12 held 2 s; left+right mouse buttons held 5 s\r\n"
+       <<L"Emergency: Ctrl+Shift+F12 held 2 s\r\n"
        <<L"No typed input, pointer movement, play history or PIN data is included.";
     return out.str();
 }

@@ -118,7 +118,7 @@ flowchart TB
 - `Host` struct and `Run` (`main.cpp`): hook installation/removal, raw-input
   window, command handling (`Command`), pipe pump, watchdog thread, diagnostics.
 - Policy core (`input/core.h`): `Lifecycle`, `PhysicalKeys`, `Recovery`,
-  `PhysicalButtons` (mouse gesture), `KeyboardDecision` / `MouseDecision`,
+  `KeyboardDecision` / `MouseDecision`,
   `ClassifyDevices`, `MapAbsolute`, `SuppressKey`, `NormalizeKey`, `MouseMessage`, `CoalesceMove`,
   `Queue<T,N>`.
 
@@ -446,8 +446,8 @@ sequenceDiagram
     participant H as Hook thread loop
     participant UI as App UI thread
     participant DT as Display thread
-    P->>K: hold physical Ctrl+Shift+F12 (or left+right mouse buttons)
-    K->>K: PhysicalKeys / PhysicalButtons::HoldDeadline → due = start + 2000 / 5000 ms
+    P->>K: hold physical Ctrl+Shift+F12 (the only physical emergency method)
+    K->>K: PhysicalKeys::HoldDeadline → due = start + 2000 ms
     W->>W: now ≥ emergencyDue (or deadline, parent exit, heartbeat ≥ 1 s)
     W->>H: RequestRecovery(reason): active = false (hooks forward immediately)
     W->>H: PostThreadMessageW(recoveryMessage)
@@ -613,11 +613,23 @@ Entering the tray releases graphics resources and trims the working set.
   scenes and surfaces in an ordinary window without hooks.
 - **Audio.** `audio/audio.h`: `AudioEngine` with a `Backend` seam
   (`XAudio2Backend`, test `MockBackend`). Created on the display thread only when
-  the session's settings are audible; the device opens on the first sound. Scene
-  cues are drained after each input frame during active play and discarded
-  otherwise; the engine is cancelled when the menu opens, Rest Mode starts or the
-  session ends and destroyed before the overlay windows. The Safety Check test
-  never receives audio settings.
+  the session's settings are audible, or lazily on the first volume key; the
+  device opens on the first sound. Each accepted key press or click (an `Object`
+  or `Ambient` outcome, `PlaysNote`) queues one instrument note chosen by
+  `RandomInstrument`; scene cues are cleared after each input frame and never
+  played, and the wheel is silent. Notes play only during active play; the
+  engine is cancelled when the menu opens, Rest Mode starts or the session ends
+  and destroyed before the overlay windows. The Safety Check test never receives
+  audio settings.
+- **Volume keys.** `Overlays::Feed` checks `input_mapping::VolumeStep`
+  (Ctrl+Shift+Up / Down, first press) right after the parent chord, outside the
+  input queue, and adds the step to an atomic counter (ignored in the supervised
+  Safety Check). The display thread applies it with `AudioEngine::AdjustVolume`
+  (10 % steps, 0–100, a raise enables and unmutes), shows a "Volume" pill for
+  1.5 s (`FrameView::volumeHud`) and plays a confirmation note. At the end of the
+  session `OverlayDiagnostics::audioChanged` / `finalAudio` let the UI thread
+  save sound, volume and mute to `settings.ini`. `ScenePreview` handles the same
+  keys for its own volume only.
 - **Power.** The display thread requests `ES_CONTINUOUS | ES_DISPLAY_REQUIRED |
   ES_SYSTEM_REQUIRED` only for Child Mode sessions (not the supervised test)
   after arming and clears it on thread exit. Non-secure `SC_SCREENSAVE` is
@@ -632,7 +644,9 @@ checks run in InputHost regardless of rendering.
 - A new scene implements `Scene`, adds a `SceneId`, a `CreateScene` case and
   localized title and description strings; `tests/unit/scenes.cpp` and
   `tests/unit/interaction.cpp` iterate every scene, intensity and age profile.
-- A new sound adds a `SoundId`, a synthesis case and a rate limit.
+- A new sound adds a `SoundId`, a synthesis case and a rate limit. Instrument
+  notes are appended to the contiguous instrument range (`firstInstrumentSound`,
+  `instrumentSoundCount`) and described in `audio::instrument::Describe`.
 - A new display mode extends `DisplayMode` and `PlanInteractive`.
 - A new language extends the `Language` enum and every row of the text table;
   a unit test checks that `%u` placeholders match across languages.
@@ -647,8 +661,10 @@ checks run in InputHost regardless of rendering.
   Ctrl+Alt+Delete, hook timeouts).
 - Continuous sessions (gate open only) have no host safety deadline. Bounded
   sessions end at play duration + 5 minutes regardless of the UI.
-- The mouse emergency gesture needs both physical buttons; a touchpad without
-  separate left and right buttons may not be able to produce it.
+- The only physical emergency method is the keyboard chord (safety revision 3,
+  ADR-32). Without a working keyboard, a session ends at its safety deadline
+  (Supervised, Bounded) or through the parent menu; if no keyboard remains
+  connected, InputHost restores input.
 - The host sends at most 8 packets per 10 ms timer tick, shared by heartbeats,
   key presses, buttons, wheel and the coalesced pointer; auto-repeat and key-up
   events are not forwarded. This bounds scene input rate, not suppression.
@@ -669,7 +685,7 @@ show their current status.
 | ID | Finding | Current state | Status |
 |---|---|---|---|
 | C1 | Parent/host termination, unresponsiveness, session lock, suspend/resume and display-disconnect recovery have not been physically exercised | Automated recovery tests cover termination, heartbeat loss, deadlines and protocol failures without hooks (ACCEPTANCE section 3); physical Groups A–G pending | Pending physical verification |
-| C2 | Normal sessions had no host deadline and every parent exit required the keyboard | Bounded policy (duration + 5 min) is used until the critical checks pass; mouse emergency gesture added; unlimited sessions and Restart are locked by the gate | Mitigated in code; physical verification pending |
+| C2 | Normal sessions had no host deadline and every parent exit required the keyboard | Bounded policy (duration + 5 min) is used until the critical checks pass; unlimited sessions and Restart are locked by the gate; the P1 mouse emergency gesture was removed in safety revision 3 (ADR-32) and losing every keyboard now restores input | Mitigated in code; physical verification pending |
 
 ### High — core functionality or reliability
 

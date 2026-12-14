@@ -7,26 +7,26 @@
 
 ## Emergency unlock / 紧急解锁 / 緊急解除
 
-These two methods always work, never need the PIN, and are handled by the
-separate `KidLock.InputHost.exe` process, independently of the scene and menus.
+This method always works, never needs the PIN, and is handled by the separate
+`KidLock.InputHost.exe` process, independently of the scene and menus. There is
+no mouse emergency gesture (it was removed in safety revision 3).
 
 **English**
 
 - Keyboard: hold **Ctrl + Shift + F12** for **2 seconds**, then release.
-- Mouse: hold the **left and right mouse buttons together** for **5 seconds**,
-  then release. Releasing early cancels the gesture.
+- If no keyboard remains connected, KidLock restores input by itself.
 - Ctrl + Alt + Delete always remains available from Windows.
 
 **简体中文**
 
 - 键盘：同时按住 **Ctrl + Shift + F12** **2 秒**，然后松开。
-- 鼠标：同时按住 **鼠标左键和右键** **5 秒**，然后松开。提前松开会取消。
+- 如果没有任何键盘保持连接，KidLock 会自动恢复输入。
 - Windows 的 Ctrl + Alt + Delete 始终可用。
 
 **日本語**
 
 - キーボード：**Ctrl + Shift + F12** を **2 秒間**押し続けてから離します。
-- マウス：**左右のボタンを同時に** **5 秒間**押し続けてから離します。途中で離すと取り消されます。
+- キーボードが 1 台も接続されていない状態になると、KidLock は自動で入力を元に戻します。
 - Windows の Ctrl + Alt + Delete は常に使用できます。
 
 After an emergency unlock, check that keyboard and mouse behave normally.
@@ -67,7 +67,7 @@ registry change is used.
   (with its volume) and, with several displays, the display mode, so you can
   check the session before starting. Your last choices are remembered.
 - **Start Child Mode** and **Safety Check**.
-- The footer repeats both emergency methods, the version and why unlimited
+- The footer repeats the emergency unlock, the version and why unlimited
   sessions are or are not available.
 
 ## Scenes
@@ -103,12 +103,20 @@ The default combination is **Baby + Gentle + sound off**.
 ## Sound
 
 Sound is **off by default**. Settings > Sound > *Play soft sound effects* turns
-on short, original effects (pop, bubble, chime, a soft animal sound, click).
-There is no background music and nothing plays at startup.
+it on. In Child Mode each key press or click then plays one short note from a
+small set of synthesized instruments (piano, guitar, drums, xylophone, music
+box), picked at random and never the same note twice in a row. The mouse wheel
+is silent. There is no background music, no audio file and nothing plays at
+startup.
 
 - **KidLock volume** starts at 20 %. It is relative to the Windows volume and
   is **not** a hearing-safety limit: set a low system volume first.
 - **Mute** silences KidLock without changing the other settings.
+- **Ctrl + Shift + Up / Down** during Child Mode raise or lower the KidLock
+  volume by 10 % (0–100 %). A small "Volume" label appears for a moment. Raising
+  the volume turns sound on and unmutes it. The new volume is saved when the
+  session ends. The 15-second Safety Check ignores these keys; in the preview
+  window they change only the preview's volume.
 - **Play test sound** plays one chime at the chosen volume.
 - Sounds stop immediately when a session ends, when the parent menu opens and in
   Rest Mode. Sound never affects emergency unlock, and the Safety Check test
@@ -164,9 +172,12 @@ turns itself off and KidLock tells you before a session starts.
 
 ## Unlimited sessions
 
-Unlimited sessions (and Restart) unlock only after **all 10 critical recovery
+Unlimited sessions (and Restart) unlock only after **all 9 critical recovery
 checks** are recorded as **Passed** in Safety Check > Test Results for the
-current safety revision. KidLock never marks a check passed by itself.
+current safety revision (3). KidLock never marks a check passed by itself.
+Results recorded before safety revision 3 must be repeated. The retired
+"Mouse emergency gesture (retired)" row is kept for reference and is not
+required.
 
 **Test Results** lists every check with its **Required** mark (critical checks),
 its **Result** and the date it was **Recorded**. The summary at the top names
@@ -180,13 +191,13 @@ for an earlier version are labelled "earlier version, repeat" and do not count.
 **Safety Check** opens a window that shows the version, whether the input
 helper (`KidLock.InputHost.exe`) is present and the same version, whether the
 connection to it works (tested without blocking input), how many displays will
-be covered, both emergency methods with your recorded
-physical results, and the unlimited-session status. Nothing in it is a
+be covered, the keyboard emergency method with your recorded physical result,
+and the unlimited-session status. Nothing in it is a
 certification.
 
 **Run 15-second test** starts a separately confirmed supervised test of
 combined keyboard and mouse blocking on all displays. The desktop returns
-automatically after 15 seconds. Use it to practise both emergency methods.
+automatically after 15 seconds. Use it to practise the emergency unlock.
 
 ## What ends Child Mode automatically
 
@@ -234,7 +245,7 @@ file is ignored and not overwritten until you save.
 ## Known limitations
 
 - Supervised physical acceptance was completed on the development computer.
-  Behaviour depends on hardware: verify both emergency methods on your own
+  Behaviour depends on hardware: verify the emergency unlock on your own
   computer with the 15-second Safety Check before the first session.
 - Unlimited sessions stay locked on each computer until you record the ten
   critical recovery checks as passed in Safety Check > Test Results.

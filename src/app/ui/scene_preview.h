@@ -58,13 +58,33 @@ class ScenePreview final {
     std::unique_ptr<Scene> scene_;
     std::unique_ptr<HwndSurface> surface_;
     std::unique_ptr<audio::AudioEngine> audio_;
+    RandomInstrument instruments_{static_cast<uint32_t>(GetTickCount64())};
+    bool visible_=false;
+    uint64_t volumeHudUntil_=0;
+    wchar_t volumeHud_[64]{};
     uint64_t previous_=GetTickCount64();
     bool failed_=false; UINT interval_=33;
-    void Sounds() noexcept {
-        if (!audio_) { scene_->cues().Clear(); return; }
-        const uint64_t now=GetTickCount64();
-        scene_->cues().Drain([&](SoundId id) { audio_->Request(id,now); });
+    // Scene cues are discarded; an accepted key press or click plays one instrument note.
+    void Sounds(bool note) noexcept {
+        scene_->cues().Clear();
+        if (!audio_ || !note) return;
+        audio_->Request(instruments_.Next(),GetTickCount64());
         try { audio_->Pump(); } catch (...) { audio_.reset(); }
+    }
+    // Ctrl + Shift + Up / Down in a visible preview changes only this preview's volume;
+    // the saved setting is changed in Settings or by a Child Mode session.
+    void Volume(int delta) {
+        if (!visible_) return;
+        if (!audio_) audio_=std::make_unique<audio::AudioEngine>(options_.audio);
+        options_.audio=audio_->AdjustVolume(delta);
+        volumeHudUntil_=GetTickCount64()+1500;
+        Sounds(options_.audio.Audible());
+    }
+    const wchar_t* VolumeHud() noexcept {
+        if (!volumeHudUntil_ || GetTickCount64()>=volumeHudUntil_) { volumeHudUntil_=0; return nullptr; }
+        if (options_.audio.Audible()) swprintf_s(volumeHud_,Tr(Text::VolumeHud,language_),options_.audio.volume);
+        else wcscpy_s(volumeHud_,Tr(Text::VolumeHudMuted,language_));
+        return volumeHud_;
     }
     void Resize() {
         RECT client{}; GetClientRect(window_,&client);
@@ -81,6 +101,7 @@ class ScenePreview final {
         FrameView view;
         view.caption=caption; view.pointer=options_.pointer; view.language=language_;
         view.pointerStyle=options_.pointerStyle; view.pointerScale=PointerScale(options_.pointerSize);
+        view.volumeHud=VolumeHud();
         surface_->Render(*scene_,view);
     }
     void Pace(HWND window,UINT desired) noexcept {
@@ -122,17 +143,30 @@ class ScenePreview final {
                 self->Pace(window,self->scene_->Busy()?33u:125u);
                 return 0;
             }
-            case WM_KEYDOWN:
+            case WM_KEYDOWN: {
                 if (w==VK_ESCAPE) { DestroyWindow(window); return 0; }
-                if (self->options_.keyboardEffects) self->scene_->Key(static_cast<uint32_t>(w),true,(l&(LPARAM(1)<<30))!=0);
-                self->Sounds(); InvalidateRect(window,nullptr,FALSE); return 0;
+                const bool repeat=(l&(LPARAM(1)<<30))!=0;
+                if ((w==VK_UP || w==VK_DOWN) && GetKeyState(VK_CONTROL)<0 && GetKeyState(VK_SHIFT)<0) {
+                    if (!repeat) self->Volume(w==VK_UP?1:-1);
+                    InvalidateRect(window,nullptr,FALSE); return 0;
+                }
+                bool note=false;
+                if (self->options_.keyboardEffects)
+                    note=PlaysNote(InteractionKind::KeyPress,self->scene_->Key(static_cast<uint32_t>(w),true,repeat));
+                self->Sounds(note); InvalidateRect(window,nullptr,FALSE); return 0;
+            }
             case WM_MOUSEMOVE: self->Pointer(l); return 0;
-            case WM_LBUTTONDOWN: case WM_RBUTTONDOWN:
-                self->Pointer(l); if (self->options_.mouseEffects) self->scene_->Click(message==WM_LBUTTONDOWN?1u:2u);
-                self->Sounds(); InvalidateRect(window,nullptr,FALSE); return 0;
+            case WM_LBUTTONDOWN: case WM_RBUTTONDOWN: {
+                self->Pointer(l);
+                const auto kind=message==WM_LBUTTONDOWN?InteractionKind::PrimaryClick:InteractionKind::SecondaryClick;
+                bool note=false;
+                if (self->options_.mouseEffects)
+                    note=PlaysNote(kind,self->scene_->Click(message==WM_LBUTTONDOWN?1u:2u));
+                self->Sounds(note); InvalidateRect(window,nullptr,FALSE); return 0;
+            }
             case WM_MOUSEWHEEL: case WM_MOUSEHWHEEL:
                 if (self->options_.mouseEffects) self->scene_->Wheel(GET_WHEEL_DELTA_WPARAM(w));
-                self->Sounds(); return 0;
+                self->Sounds(false); return 0;
             case WM_SETCURSOR:
                 if (self->options_.pointer && LOWORD(l)==HTCLIENT) { SetCursor(nullptr); return TRUE; }
                 break;
@@ -171,7 +205,7 @@ public:
         if (window_) { if (visible) SetForegroundWindow(window_); return; }
         id_=id; config_=config; language_=language;
         // Sound only in a visible preview the parent opened; never in hidden checks.
-        audio_.reset();
+        audio_.reset(); visible_=visible; volumeHudUntil_=0;
         if (visible && options_.audio.Audible()) audio_=std::make_unique<audio::AudioEngine>(options_.audio);
         WNDCLASSEXW cls{}; cls.cbSize=sizeof(cls);
         cls.lpfnWndProc=Procedure; cls.hInstance=GetModuleHandleW(nullptr);

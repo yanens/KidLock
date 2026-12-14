@@ -43,8 +43,47 @@ struct InteractionGate {
 };
 
 // Short sound cues requested by scenes; audio/audio.h decides whether anything plays.
-enum class SoundId : unsigned { Pop, Bubble, Chime, Animal, Click, Count };
+// The first five are the legacy scene cues; the instrument notes follow in one contiguous
+// range. Every sound is synthesized at run time; there are no audio asset files.
+enum class SoundId : unsigned {
+    Pop, Bubble, Chime, Animal, Click,
+    PianoC5, PianoD5, PianoE5, PianoG5,
+    GuitarG4, GuitarA4, GuitarC5, GuitarD5,
+    DrumKick, DrumBongo, DrumWoodblock,
+    XylophoneC5, XylophoneE5, XylophoneA5,
+    MusicBoxG5, MusicBoxC6,
+    Count
+};
 constexpr unsigned soundCount=static_cast<unsigned>(SoundId::Count);
+constexpr unsigned firstInstrumentSound=static_cast<unsigned>(SoundId::PianoC5);
+constexpr unsigned instrumentSoundCount=soundCount-firstInstrumentSound;
+constexpr bool IsInstrument(SoundId id) noexcept {
+    return static_cast<unsigned>(id)>=firstInstrumentSound && static_cast<unsigned>(id)<soundCount;
+}
+// Picks one instrument note per accepted key press or click. A deterministic linear
+// congruential generator, so tests are reproducible; the same note never plays twice in
+// a row so repeated presses always sound different.
+class RandomInstrument {
+    uint32_t state_;
+    unsigned last_=soundCount;
+public:
+    explicit constexpr RandomInstrument(uint32_t seed=0x2545F491u) noexcept:state_(seed) {}
+    constexpr SoundId Next() noexcept {
+        state_=state_*1664525u+1013904223u;
+        const unsigned pick=(state_>>16)%instrumentSoundCount;
+        unsigned index=firstInstrumentSound+pick;
+        if (index==last_) index=firstInstrumentSound+(pick+1)%instrumentSoundCount;
+        last_=index;
+        return static_cast<SoundId>(index);
+    }
+};
+// Interactions that may play an instrument note: accepted key presses and clicks only.
+// Pointer moves and the wheel stay silent.
+constexpr bool PlaysNote(InteractionKind kind,InteractionOutcome outcome) noexcept {
+    return (outcome==InteractionOutcome::Object || outcome==InteractionOutcome::Ambient) &&
+        (kind==InteractionKind::KeyPress || kind==InteractionKind::PrimaryClick ||
+         kind==InteractionKind::SecondaryClick);
+}
 // Bounded cue list owned by a scene and drained by its owner after each input frame.
 class SoundCues {
 public:
